@@ -24,7 +24,7 @@
 //!
 //! ## Retokenize semantics
 //!
-//! Two modes, controlled by `MorphosyntaxConfig::retokenize`:
+//! The registered morphosyntax backend selects the mode:
 //!
 //! - `retokenize = false` (default). Mirrors BA2's `retokenize=False` path.
 //!   The upstream main-tier tokenization is authoritative; the backend produces
@@ -32,8 +32,8 @@
 //!   `units`, so a contraction still counts as one main-tier word). This is the
 //!   right mode for already-segmented CHAT documents.
 //! - `retokenize = true`. Mirrors BA2's `retokenize=True` path. The backend may
-//!   resplit tokens (expanding `gonna` → `going to`). The number of emitted
-//!   `%mor` words may then differ from the input token count.
+//!   split words. The runner projects lossless splits onto the typed main
+//!   tier before committing aligned morphology and dependencies.
 //!
 //! In both modes the runner ships the raw token list AND the joined text so
 //! the backend can reconstruct whichever signal it needs.
@@ -43,6 +43,9 @@
 //! Output uses Universal Dependencies syntax exclusively: `verb|run-Past`,
 //! `noun|cat-Plur`. CLAN MOR's `&`-style fusional markers (`aux|be&PRES`) are
 //! never emitted. See `CLAUDE.md` §17.3 (project policy: UD-only).
+
+mod retokenize;
+use retokenize::retokenize_main;
 
 use crate::base::BAValue;
 use crate::base::Chat;
@@ -74,7 +77,11 @@ use talkbank_transform::extract::collect_utterance_content;
 const MORPHOTAG_DISPATCH_WINDOW: usize = 128;
 
 /// Runner that drops typed `%mor` and `%gra` tiers on a CHAT document.
-pub struct MorphosyntaxTaskRunner;
+#[derive(Default)]
+pub struct MorphosyntaxTaskRunner {
+    /// Permit lossless changes to the main tier when its backend splits a word.
+    pub retokenize: bool,
+}
 
 #[async_trait]
 impl TaskRunner for MorphosyntaxTaskRunner {
@@ -87,14 +94,14 @@ impl TaskRunner for MorphosyntaxTaskRunner {
         sink: std::sync::Arc<dyn ProgressSink>,
     ) -> BAResult<()> {
         match value {
-            BAValue::Chat(chat) => process_chat(chat, dispatcher, sink.clone()).await,
+            BAValue::Chat(chat) => process_chat(chat, dispatcher, sink, self.retokenize).await,
             // `Paired` is what Compare consumes; running morphosyntax over it
             // means tagging both main and gold, so the downstream
             // CompareBackend can lift POS off the `%mor` tier per token.
             BAValue::Paired(p) => {
                 let (main, gold) = p.as_mut_parts();
-                process_chat(main, dispatcher, sink.clone()).await?;
-                process_chat(gold, dispatcher, sink.clone()).await?;
+                process_chat(main, dispatcher, sink.clone(), self.retokenize).await?;
+                process_chat(gold, dispatcher, sink, self.retokenize).await?;
                 Ok(())
             }
             BAValue::Failed { .. } => Ok(()),
@@ -115,6 +122,7 @@ async fn process_chat(
     chat: &mut Chat,
     dispatcher: &dyn Dispatcher,
     sink: std::sync::Arc<dyn ProgressSink>,
+    retokenize: bool,
 ) -> BAResult<()> {
     use crate::base::ScaledProgress;
     use std::sync::Arc;
@@ -140,7 +148,7 @@ async fn process_chat(
     }
 
     let t_phase1 = std::time::Instant::now();
-    let batch = MorphotagBatch::new(chat)?;
+    let batch = MorphotagBatch::new(chat, retokenize)?;
     tracing::info!(
         target: "batchalign::morphosyntax",
         sid = %source_id,
@@ -183,13 +191,10 @@ async fn process_chat(
         elapsed_ms = t_dispatch.elapsed().as_millis() as u64,
     );
 
-    // Phase 3: build typed tiers and inject into the utterances we tagged
-    // — but only when main↔`%mor` count agrees. Mismatched utterances are
-    // skipped (no partial `%mor`/`%gra`); the main tier is left untouched
-    // and a per-utterance warning is logged. This is the "skip-per-utt"
-    // contract: one bad utterance doesn't fail the whole file.
+    // Phase 3: commit the word boundaries and both dependent tiers together
+    // after validation. A rejected candidate leaves this utterance intact.
     let t_inject = std::time::Instant::now();
-    let inject_stats = inject_mor_gra_tiers_selective(chat, &dispatched)?;
+    let inject_stats = inject_mor_gra_tiers_selective(chat, &dispatched, retokenize)?;
     tracing::info!(
         target: "batchalign::morphosyntax",
         sid = %source_id,
@@ -241,7 +246,7 @@ struct MorphotagBatch {
 }
 
 impl MorphotagBatch {
-    fn new(chat: &Chat) -> BAResult<Self> {
+    fn new(chat: &Chat, retokenize: bool) -> BAResult<Self> {
         if let Some(primary) = chat.primary_language()
             && !is_stanza_supported(&primary)
         {
@@ -264,13 +269,13 @@ impl MorphotagBatch {
             .enumerate()
             .filter(|(_, utterance)| !utterance_has_mor_tier(utterance))
             .map(|(utterance_id, utterance)| {
-                let extracted = extract_input(utterance, &default_language);
+                let extracted = extract_input(utterance, &default_language, retokenize);
                 MorphosyntaxInput {
                     source_id: source_id.clone(),
                     utterance_id: utterance_id as u32,
                     language: extracted.language,
                     tokens: extracted.tokens,
-                    retokenize: false,
+                    retokenize,
                     text: extracted.text,
                 }
             })
@@ -354,7 +359,11 @@ fn resolve_utterance_language(u: &Utterance, default: &LanguageSpec) -> Language
 }
 
 /// Extract the clean alignment tokens and the markup-aware Stanza text.
-fn extract_input(u: &Utterance, default_language: &LanguageSpec) -> ExtractedMorphosyntaxInput {
+fn extract_input(
+    u: &Utterance,
+    default_language: &LanguageSpec,
+    retokenize: bool,
+) -> ExtractedMorphosyntaxInput {
     let mut extracted = Vec::new();
     collect_utterance_content(&u.main.content.content, TierDomain::Mor, &mut extracted);
 
@@ -365,6 +374,13 @@ fn extract_input(u: &Utterance, default_language: &LanguageSpec) -> ExtractedMor
             let surface = word.text.to_string();
             if !matches!(word.language_kind(), GoverningMarkKind::Utterance) {
                 format!("{surface}@s")
+            } else if retokenize
+                && word.raw_text.as_str().contains('(')
+                && word.raw_text.as_str().replace(['(', ')'], "") == surface
+            {
+                // Stanza receives cleaned text, but its tokenizer must keep
+                // shortened material attached to a spoken part of this word.
+                word.raw_text.to_string()
             } else {
                 surface
             }
@@ -501,6 +517,7 @@ struct InjectStats {
 fn inject_mor_gra_tiers_selective(
     chat: &mut Chat,
     outputs: &[(usize, MorphosyntaxOutput)],
+    retokenize: bool,
 ) -> BAResult<InjectStats> {
     use std::collections::HashMap;
 
@@ -529,18 +546,22 @@ fn inject_mor_gra_tiers_selective(
                     continue;
                 };
 
-                // Pre-commit gate: run the spec'd validator against the
-                // candidate `%mor` for THIS utterance's main tier. If any
-                // diagnostic fires (E705 count too small, E706 too large,
-                // E716 terminator mismatch), drop the tiers on the floor
-                // and leave the main tier untouched — the fork's "no
-                // partial %mor" rule.
+                // Keep existing CHAT boundaries whenever they already align.
+                // For native splits, validate a revised main tier before
+                // committing any of the three tiers.
                 let alignment = align_main_to_mor(&u.main, &mor_tier);
                 if !alignment.is_error_free() {
-                    log_skipped_alignment(&source_id, utt_idx, &alignment.errors);
-                    stats.skipped_count_mismatch += 1;
-                    utt_idx += 1;
-                    continue;
+                    if retokenize
+                        && let Some(main) = retokenize_main(u, out)
+                        && align_main_to_mor(&main, &mor_tier).is_error_free()
+                    {
+                        u.main = main;
+                    } else {
+                        log_skipped_alignment(&source_id, utt_idx, &alignment.errors);
+                        stats.skipped_count_mismatch += 1;
+                        utt_idx += 1;
+                        continue;
+                    }
                 }
 
                 u.dependent_tiers.push(DependentTier::Mor(mor_tier).into());
@@ -747,7 +768,7 @@ mod tests {
         let mut value = BAValue::Chat(chat);
         let dispatcher = RecordingDispatcher::new();
         let sink = std::sync::Arc::new(CapturingSink::new());
-        MorphosyntaxTaskRunner
+        MorphosyntaxTaskRunner::default()
             .apply(
                 &mut value,
                 &dispatcher,
@@ -784,7 +805,7 @@ mod tests {
         let chat = Chat::parse(FIXTURE, SourceId::try_new("fixture")?)?;
         let mut value = BAValue::Chat(chat);
         let dispatcher = RecordingDispatcher::new();
-        MorphosyntaxTaskRunner
+        MorphosyntaxTaskRunner::default()
             .apply(
                 &mut value,
                 &dispatcher,
@@ -824,7 +845,7 @@ mod tests {
         let mut value = BAValue::Chat(chat);
         let dispatcher = RecordingDispatcher::new();
 
-        MorphosyntaxTaskRunner
+        MorphosyntaxTaskRunner::default()
             .apply(
                 &mut value,
                 &dispatcher,
@@ -886,7 +907,7 @@ mod tests {
         let mut value = BAValue::Chat(chat);
         let dispatcher = RecordingDispatcher::new();
 
-        MorphosyntaxTaskRunner
+        MorphosyntaxTaskRunner::default()
             .apply(
                 &mut value,
                 &dispatcher,
@@ -918,7 +939,7 @@ mod tests {
         let chat = Chat::parse(UNSUPPORTED_FIXTURE, SourceId::try_new("unsupported")?)?;
         let mut value = BAValue::Chat(chat);
         let dispatcher = RecordingDispatcher::new();
-        let err = MorphosyntaxTaskRunner
+        let err = MorphosyntaxTaskRunner::default()
             .apply(
                 &mut value,
                 &dispatcher,
@@ -953,7 +974,7 @@ mod tests {
         let mut value = BAValue::Chat(chat);
         let dispatcher = RecordingDispatcher::new();
 
-        MorphosyntaxTaskRunner
+        MorphosyntaxTaskRunner::default()
             .apply(
                 &mut value,
                 &dispatcher,
@@ -1026,7 +1047,7 @@ mod tests {
         // main tier untouched. (Strategy #2 from the fork.)
         let chat = Chat::parse(FIXTURE, SourceId::try_new("fixture")?)?;
         let mut value = BAValue::Chat(chat);
-        MorphosyntaxTaskRunner
+        MorphosyntaxTaskRunner::default()
             .apply(
                 &mut value,
                 &DropLastTokenDispatcher,
@@ -1116,7 +1137,7 @@ mod tests {
         // doesn't. The file succeeds.
         let chat = Chat::parse(FIXTURE, SourceId::try_new("fixture")?)?;
         let mut value = BAValue::Chat(chat);
-        MorphosyntaxTaskRunner
+        MorphosyntaxTaskRunner::default()
             .apply(
                 &mut value,
                 &DropLastForUttDispatcher { bad_utt_id: 1 },
@@ -1146,7 +1167,7 @@ mod tests {
             language: None,
         });
         let dispatcher = RecordingDispatcher::new();
-        let err = MorphosyntaxTaskRunner
+        let err = MorphosyntaxTaskRunner::default()
             .apply(
                 &mut value,
                 &dispatcher,

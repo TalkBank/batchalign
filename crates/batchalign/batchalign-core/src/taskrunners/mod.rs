@@ -37,7 +37,7 @@ pub fn canonical(task: Task) -> Box<dyn DynTaskRunner> {
         Task::Phonetic => Box::new(phonetic::PhoneticTaskRunner),
         Task::Speaker => Box::new(speaker::SpeakerTaskRunner),
         Task::UtSeg => Box::new(utseg::UtSegTaskRunner),
-        Task::Morphosyntax => Box::new(morphosyntax::MorphosyntaxTaskRunner),
+        Task::Morphosyntax => Box::new(morphosyntax::MorphosyntaxTaskRunner::default()),
         Task::Translate => Box::new(translate::TranslateTaskRunner),
         Task::Utr => Box::new(utr::UtrTaskRunner),
         Task::Coref => Box::new(coref::CorefTaskRunner),

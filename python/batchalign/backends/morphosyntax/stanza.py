@@ -42,7 +42,9 @@ from typing import Any
 from batchalign.backends.base import Morphosyntax, BatchPolicy
 from batchalign.backends.morphosyntax.ud import render
 from batchalign.backends.morphosyntax.ud.lang import to_stanza
-from batchalign.backends.morphosyntax.ud.tokenize import tokenizer_processor
+from batchalign.backends.morphosyntax.ud.tokenize import (
+    japanese_tokenizer_text, retokenize_chat_words, tokenizer_processor,
+)
 
 _log = logging.getLogger("batchalign.stanza")
 
@@ -378,23 +380,25 @@ class StanzaBackend(Morphosyntax):
             config["processors"] = dict.fromkeys(config["processors"], "small")
             config["package"] = "small"
             config["download_method"] = None
-        # When NOT retokenizing, force Stanza's tokenizer to honor the
-        # upstream word split (BA2's `tokenize_postprocessor`). The closure
-        # reads the "current sentence" from a module-level thread-local
-        # keyed on the cache key so the pipeline can be shared across
-        # StanzaBackend instances with the same (langset, retokenize).
-        if not self._retokenize:
-            langs_copy = list(langs)
+        # The cached pipeline reads the current CHAT projection on the Stanza
+        # worker thread. Native splits may refine a word but must preserve
+        # its shortening marks.
+        retokenize = self._retokenize
 
-            def _postproc(sentences):
-                sources = _current_sentences_for(key)
-                out = []
-                for i, sent in enumerate(sentences):
-                    source = sources[i] if i < len(sources) else ""
-                    out.append(tokenizer_processor(sent, langs_copy, source))
-                return out
+        def _postproc(sentences):
+            sources = _current_sentences_for(key)
+            if retokenize and len(sources) != len(sentences):
+                return sentences  # batch fallback will retry each input
+            out = []
+            for i, sent in enumerate(sentences):
+                source = sources[i] if i < len(sources) else ""
+                if retokenize:
+                    out.append(retokenize_chat_words(sent, source, preserve_spaces=lang == "ja"))
+                else:
+                    out.append(tokenizer_processor(sent, langs, source))
+            return out
 
-            config["tokenize_postprocessor"] = _postproc
+        config["tokenize_postprocessor"] = _postproc
         return config
 
     def _build_pipeline_for(self, stanza: Any, langs: list[str]) -> Any:
@@ -459,6 +463,11 @@ class StanzaBackend(Morphosyntax):
         return self._langs_for_input(language_spec)
 
     @property
+    def retokenize(self) -> bool:
+        """Whether the runner may update CHAT word boundaries for this backend."""
+        return self._retokenize
+
+    @property
     def name(self) -> str:
         version = getattr(self._stanza, "__version__", "unknown")
         retok = "retok" if self._retokenize else "noretok"
@@ -468,7 +477,8 @@ class StanzaBackend(Morphosyntax):
         # elisions, reflects realized English present-tense agreement, and
         # emits canonical feature and dependency-relation spellings, and
         # omits model padding values from morphological features.
-        return f"stanza:{version}:{retok}:native-mwt10"
+        suffix = ":chat-splits1" if self._retokenize else ""
+        return f"stanza:{version}:{retok}:native-mwt10{suffix}"
 
     @property
     def batch_policy(self) -> BatchPolicy:
@@ -595,12 +605,17 @@ class StanzaBackend(Morphosyntax):
         # Publish the source-sentence list so the tokenize_postprocessor
         # closure can align each Stanza sentence to its upstream split by
         # position. Set BEFORE the `nlp()` call.
-        _set_current_sentences(key, sentences)
+        sources = [self._tokenizer_source(item, line) for _, item, line, _ in prepared]
+        _set_current_sentences(key, sources)
+        model_sentences = (
+            [japanese_tokenizer_text(line) for line in sentences]
+            if self._retokenize and langs == ["ja"] else sentences
+        )
 
         # Join with double newlines — Stanza's `tokenize_no_ssplit=True`
         # mode treats `\n\n` as a hard sentence boundary, so the resulting
         # `doc.sentences` will be in 1:1 correspondence with `prepared`.
-        joined = "\n\n".join(sentences)
+        joined = "\n\n".join(model_sentences)
 
         try:
             try:
@@ -654,6 +669,17 @@ class StanzaBackend(Morphosyntax):
                 )
                 outputs[idx] = self._empty_output(item)
 
+    def _tokenizer_source(self, item: Any, line: str) -> str:
+        # The model sees cleaned text. For boundary checks, retain the
+        # parentheses in source words whose only markup is a shortening.
+        if self._retokenize and item.text and "(" in item.text:
+            words = []
+            for word in item.text.split():
+                clean, _ = self._preprocess_text(word)
+                words.append(word if word.replace("(", "").replace(")", "") == clean else clean)
+            return " ".join(words)
+        return line
+
     def _tag_per_input_fallback(
         self,
         key: tuple,
@@ -665,10 +691,14 @@ class StanzaBackend(Morphosyntax):
         """Slow path: tag each utterance with its own `nlp()` call so a
         single explosive sentence in the batch doesn't sink the rest."""
         for idx, item, line_cut, special_forms in prepared:
-            _set_current_sentences(key, [line_cut])
+            _set_current_sentences(key, [self._tokenizer_source(item, line_cut)])
             try:
                 try:
-                    doc = nlp(line_cut)
+                    model_text = (
+                        japanese_tokenizer_text(line_cut)
+                        if self._retokenize and langs == ["ja"] else line_cut
+                    )
+                    doc = nlp(model_text)
                 finally:
                     _clear_current_sentences(key)
                 sents = getattr(doc, "sentences", [])

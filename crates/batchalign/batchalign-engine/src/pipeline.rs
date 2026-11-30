@@ -20,9 +20,10 @@ use std::future::Future;
 use std::sync::Arc;
 
 use batchalign_core::{
-    AvqiMediaInput, AiChatInput, BAError, BAValue, Chat, ChatInput, DynTaskRunner, MediaInput, Paired, PairedInput,
-    ProgressEvent, ProgressKind, ProgressSink, SourceId, Task,
+    AiChatInput, AvqiMediaInput, BAError, BAValue, Backend, Chat, ChatInput, DynTaskRunner,
+    MediaInput, Paired, PairedInput, ProgressEvent, ProgressKind, ProgressSink, SourceId, Task,
 };
+use batchalign_core::taskrunners::morphosyntax::MorphosyntaxTaskRunner;
 use futures::stream::{self, StreamExt};
 use pyo3::Py;
 use pyo3::exceptions::{PyRuntimeError, PyValueError};
@@ -60,14 +61,14 @@ struct PipelineInner {
 impl Pipeline {
     /// Construct a Pipeline.
     ///
-    /// `tasks` is just a list of `Task` enum values — runners are stateless
-    /// and canonical, so there's no per-task config dict to thread through.
+    /// `tasks` selects the canonical runners. Each backend supplies its
+    /// configuration when the pipeline is constructed.
     /// Backend-specific tunables live on backend constructors (e.g.
     /// `StanzaBackend(retokenize=True)`); `workers` controls input concurrency.
     #[new]
     #[pyo3(signature = (tasks, backends, cache=None, workers=DEFAULT_WORKERS))]
     fn py_new(
-        _py: Python<'_>,
+        py: Python<'_>,
         tasks: Vec<Task>,
         backends: Vec<Py<PyAny>>,
         cache: Option<CacheSpec>,
@@ -109,7 +110,17 @@ impl Pipeline {
         // 5. Engine + backend registration.
         let engine = Arc::new(BatchalignEngine::new(cache));
         for py_backend in backends {
-            let wrapped = BackendImpl::from_py(py_backend)?;
+            let wrapped = BackendImpl::from_py(py_backend.clone_ref(py))?;
+            // Stanza and the CHAT writer must agree on who owns word boundaries.
+            if wrapped.tasks().contains(&Task::Morphosyntax)
+                && let Some(mode) = py_backend.bind(py).getattr_opt("retokenize")?
+                && mode.extract::<bool>()?
+            {
+                runners.insert(
+                    Task::Morphosyntax,
+                    Box::new(MorphosyntaxTaskRunner { retokenize: true }),
+                );
+            }
             engine
                 .register(wrapped, runtime.handle())
                 .map_err(|e| PyValueError::new_err(format!("register backend: {e}")))?;

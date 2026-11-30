@@ -53,6 +53,61 @@ def front_matches(i, word):
     return (isinstance(i, tuple) and i[: len(word)] == word) or (i[: len(word)] == word)
 
 
+# Stanza's Japanese tokenizer sees ordinary unspaced Japanese on every
+# pass, including after we have written its word boundaries into CHAT.
+_JAPANESE_LETTER = r"[ぁ-ヿ㐀-䶿一-鿿々ヶ\U00020000-\U000323AF]"
+_JAPANESE_SPACE = re.compile(rf"(?<={_JAPANESE_LETTER}) +(?={_JAPANESE_LETTER})")
+
+
+def japanese_tokenizer_text(text: str) -> str:
+    return _JAPANESE_SPACE.sub("", text)
+
+
+def retokenize_chat_words(tokens, source: str, *, preserve_spaces: bool):
+    """Overlay CHAT word boundaries and shortenings on native tokenizer output."""
+    if not preserve_spaces and "(" not in source:
+        return tokens
+    words = source.split()
+    text = "".join(conform(token) for token in tokens)
+    if text != "".join(words).replace("(", "").replace(")", ""):
+        return tokens
+
+    # Keep native MWT metadata on every token whose boundaries survive.
+    original = {}
+    boundaries = {0}
+    offset = 0
+    for token in tokens:
+        end = offset + len(conform(token))
+        original[offset, end] = token
+        boundaries.add(end)
+        offset = end
+
+    offset = 0
+    for word in words:
+        end = offset + len(word.replace("(", "").replace(")", ""))
+        if preserve_spaces:
+            boundaries.update((offset, end))
+        parens = 0
+        for match in re.finditer(r"(?:\([^()]+\))+", word):
+            start = offset + match.start() - parens
+            annotation = match[0]
+            length = len(annotation.replace("(", "").replace(")", ""))
+            stop = start + length
+            boundaries.difference_update(range(start + 1, stop))
+            if start in boundaries and stop in boundaries:
+                # Never isolate a fully unspoken word such as (けど).
+                if stop < end:
+                    boundaries.discard(stop)
+                elif start > offset:
+                    boundaries.discard(start)
+            parens += len(annotation) - length
+        offset = end
+
+    cuts = sorted(boundaries)
+    return [original.get((left, right), text[left:right])
+            for left, right in zip(cuts, cuts[1:])]
+
+
 def tokenizer_processor(tokenized, lang, sent):
     """Re-align Stanza's tokenization of one sentence to `sent`'s word split.
 
