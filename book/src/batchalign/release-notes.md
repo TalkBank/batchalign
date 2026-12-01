@@ -1,5 +1,26 @@
 # Release notes
 
+## 0.10.13
+
+`morphotag --retokenize` now writes Japanese word boundaries to the speaker
+tier before attaching the matching `%mor` and `%gra` tiers. For example,
+`ボールを` can become `ボール を`, with one analysis for the noun and one for
+the particle. Timing bullets and transcription marks stay with the utterance.
+If a proposed split would invalidate an existing word-aligned tier, Batchalign
+skips that utterance.
+
+To retag a transcript into a separate folder:
+
+```bash
+batchalign morphotag input.cha --retokenize -o tagged/
+```
+
+The Windows desktop download remains on the signed 0.10.11 installers.
+The CLI is available for Windows, macOS, and Linux.
+
+[Download Batchalign 0.10.13](https://github.com/TalkBank/batchalign/releases/tag/v0.10.13)
+or [install the Python package](https://pypi.org/project/batchalign/0.10.13/).
+
 ## 0.10.10
 
 This release includes the latest desktop runtime fixes and aligns the application

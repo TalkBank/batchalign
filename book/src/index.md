@@ -2,7 +2,7 @@
 
 Welcome to Batchalign. Batchalign is an audio and ML pipeline for producing and enriching CHAT transcripts. It supports transcription, forced alignment, morphotagging, utterance segmentation, translation, diarization, comparison, and the Batchalign desktop shell.
 
-[What’s new in 0.10.10](batchalign/release-notes.md)
+[What’s new in 0.10.13](batchalign/release-notes.md)
 
 ## User Guides
 
