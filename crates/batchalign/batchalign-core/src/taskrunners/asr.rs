@@ -431,6 +431,44 @@ mod tests {
         );
     }
 
+    #[test]
+    fn afrikaans_asr_numbers_build_valid_chat() {
+        let sid = SourceId::try_new("afr").expect("sid");
+        let media = fake_media(&sid, "mp4");
+        for segment_only in [false, true] {
+            let mut segment = fake_segment("spk_0", "van 2 tot 6 in 1933 en 1966", 1000, 9000);
+            if segment_only {
+                segment.words.clear();
+            } else {
+                segment.words = segment
+                    .text
+                    .split_whitespace()
+                    .zip(1u64..)
+                    .map(|(word, second)| AsrWord {
+                        text: word.into(),
+                        start_ms: second * 1000,
+                        end_ms: (second + 1) * 1000,
+                        confidence: None,
+                    })
+                    .collect();
+            }
+            let out = AsrOutput {
+                source_id: sid.clone(),
+                segments: vec![segment],
+            };
+            let chat = build_chat_from_asr(&media, &LanguageSpec::Code("afr".into()), &out)
+                .expect("Afrikaans ASR digits must produce validated CHAT");
+            let text = chat.to_chat();
+            assert!(text.contains("@Languages:\tafr"), "{text}");
+            assert!(text.contains("twee tot ses in duisend negehonderd drie-en-dertig en duisend negehonderd ses-en-sestig ."), "{text}");
+            assert!(text.contains("\u{15}1000_9000\u{15}"), "{text}");
+            if !segment_only {
+                assert!(text.contains("twee \u{15}2000_3000\u{15}"), "{text}");
+                assert!(text.contains("ses \u{15}4000_5000\u{15}"), "{text}");
+            }
+        }
+    }
+
     /// Regression from porchu/000915.mp3: Rev emitted 54ª at 3160..3800 ms.
     /// Exercise both timed-word and segment-only provider contracts, including
     /// abbreviation punctuation followed by a real sentence terminator.

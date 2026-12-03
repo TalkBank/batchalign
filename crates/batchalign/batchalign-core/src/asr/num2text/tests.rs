@@ -1,6 +1,37 @@
 use super::*;
 
 #[test]
+fn afrikaans_cardinals_use_units_before_tens_and_compose_scales() {
+    for (input, expected) in [
+        ("0", "nul"),
+        ("2", "twee"),
+        ("6", "ses"),
+        ("18", "agttien"),
+        ("20", "twintig"),
+        ("21", "een-en-twintig"),
+        ("80", "tagtig"),
+        ("100", "honderd"),
+        ("201", "tweehonderd een"),
+        ("1933", "duisend negehonderd drie-en-dertig"),
+        ("1966", "duisend negehonderd ses-en-sestig"),
+        ("2000", "tweeduisend"),
+        ("21000", "een-en-twintig duisend"),
+        ("1000002", "een miljoen twee"),
+        ("1000000000000001", "een biljard een"),
+        ("007", "nul nul sewe"),
+        (
+            "1000000000000000000",
+            "een nul nul nul nul nul nul nul nul nul nul nul nul nul nul nul nul nul nul",
+        ),
+        ("2-6", "twee ses"),
+    ] {
+        assert_eq!(expand_number(input, "AFR"), expected, "{input}");
+        assert_eq!(expand_number(expected, "afr"), expected);
+    }
+    assert_eq!(language_percent_word("afr"), Some("persent"));
+}
+
+#[test]
 fn dutch_ordinals_render_irregular_forms_and_compounds() {
     for (n, expected) in [
         (1, "eerste"),

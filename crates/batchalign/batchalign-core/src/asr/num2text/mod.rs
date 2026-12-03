@@ -4,6 +4,7 @@
 //! use named captures and are anchored here, rather than relying on each JSON
 //! author to remember anchors. The same compiled rule protects numeric punctuation
 //! during ASR tokenization and recognizes the resulting complete token.
+mod afr;
 mod cjk;
 mod common;
 mod eng;
@@ -38,6 +39,7 @@ enum RuleKind {
 enum Renderer {
     #[default]
     Table,
+    Afrikaans,
     English,
     Dutch,
     Portuguese,

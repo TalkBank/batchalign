@@ -1,9 +1,10 @@
 //! Shared expression handlers. Recognition and capture boundaries come from JSON.
-use super::{RenderResult, Renderer, RuleKind, cjk, table};
+use super::{RenderResult, Renderer, RuleKind, afr, cjk, table};
 use regex::Captures;
 
 pub(super) fn cardinal(value: &str, lang: &str, renderer: Renderer) -> Option<String> {
     match renderer {
+        Renderer::Afrikaans => afr::cardinal(value),
         Renderer::Simplified | Renderer::Traditional => {
             cjk::cardinal(value, renderer).or_else(|| table::cardinal(value, lang))
         }
@@ -68,6 +69,7 @@ pub(super) fn render(
 /// remaining coverage gaps are audited. (Decision N1 from the
 /// 2026-04-22 ASR-normalization design, operator-local.)
 const PERCENT_WORD_BY_LANG: &[(&str, &str)] = &[
+    ("afr", "persent"),
     ("eng", "percent"),
     ("fra", "pour_cent"),
     ("spa", "por_ciento"),

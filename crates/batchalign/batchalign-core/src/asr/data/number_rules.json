@@ -46,6 +46,9 @@
     "cardinal"
   ],
   "languages": {
+    "afr": {
+      "renderer": "afrikaans"
+    },
     "nld": {
       "renderer": "dutch",
       "rules": [
