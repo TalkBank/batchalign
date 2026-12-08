@@ -478,6 +478,9 @@ class StanzaBackend(Morphosyntax):
         # emits canonical feature and dependency-relation spellings, and
         # omits model padding values from morphological features.
         suffix = ":chat-splits1" if self._retokenize else ""
+        # Header-driven backends can encounter Japanese on any call.
+        if self._pinned_langs is None or "ja" in self._pinned_langs:
+            suffix += ":ja-spoken1"
         return f"stanza:{version}:{retok}:native-mwt10{suffix}"
 
     @property

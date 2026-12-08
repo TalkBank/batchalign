@@ -24,7 +24,7 @@ is unchanged.
 
 Source of truth: ``batchalign2/batchalign/pipelines/morphosyntax/ud.py``.
 Language-specific helpers (``en/irr.py``, ``fr/case.py``, ``fr/apm.py``,
-``ja/verbforms.py``) are copied verbatim into sibling subpackages.
+``ja/verbforms.py``) live in sibling subpackages.
 """
 
 from __future__ import annotations
@@ -1265,6 +1265,10 @@ def parse_sentence(
         normalized_words, sentence_tokens = _normalize_italian_false_mwts(
             normalized_words, sentence_tokens, anomalies
         )
+    elif lang == "ja":
+        from .ja import normalize_spoken_forms
+
+        normalize_spoken_forms(normalized_words)
     elif lang == "en":
         normalized_words = _apply_english_copula_progressive(
             normalized_words, sentence_tokens, anomalies

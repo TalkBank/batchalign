@@ -971,3 +971,68 @@ def test_italian_unknown_surface_is_not_rewritten():
 
     assert _mor_str(analysis, ".") == "adj|bello-S1 ."
     assert not analysis.anomalies
+
+
+def test_japanese_conversation_filler_keeps_its_head_and_loses_noun_features():
+    sent = _sentence(
+        [
+            ("ま", "間", "NOUN", "Case=Acc", 4, "obl"),
+            (",", ",", "PUNCT", None, 1, "punct"),
+            ("いや", "否", "INTJ", None, 4, "discourse"),
+            ("違う", "違う", "VERB", None, 0, "root"),
+            ("な", "な", "PART", None, 4, "mark"),
+        ]
+    )
+    analysis = render.parse_sentence(sent, lang="ja")
+    assert (
+        _mor_str(analysis, ".") == "intj|ま cm|cm intj|いや verb|違う-Inf-S part|な ."
+    )
+    assert (
+        _gra_str(analysis)
+        == "1|4|DISCOURSE 2|1|PUNCT 3|4|DISCOURSE 4|0|ROOT 5|4|MARK 6|4|PUNCT"
+    )
+
+
+@pytest.mark.parametrize(
+    ("surface", "lemma", "upos"),
+    [
+        ("え", "得る", "INTJ"),
+        ("いや", "否", "INTJ"),
+        ("ま", "間", "NOUN"),
+    ],
+)
+def test_standalone_japanese_interjections_remain_the_root(surface, lemma, upos):
+    sent = _sentence([(surface, lemma, upos, None, 0, "root")])
+    analysis = render.parse_sentence(sent, lang="ja")
+    assert _mor_str(analysis, "?") == f"intj|{surface} ?"
+    assert _gra_str(analysis) == "1|0|ROOT 2|1|PUNCT"
+
+
+def test_japanese_particle_na_after_yo_and_lexical_homographs():
+    sent = _sentence(
+        [
+            ("ま", "間", "NOUN", None, 3, "obl"),
+            ("で", "で", "ADP", None, 1, "case"),
+            ("静か", "静か", "ADJ", None, 5, "acl"),
+            ("な", "だ", "AUX", None, 3, "aux"),
+            ("部屋", "部屋", "NOUN", None, 0, "root"),
+            ("だ", "だ", "AUX", None, 5, "cop"),
+            ("よ", "よ", "PART", None, 5, "mark"),
+            ("な", "な", "AUX", None, 5, "mark"),
+        ]
+    )
+    analysis = render.parse_sentence(sent, lang="ja")
+    units = [w.units[0] for w in analysis.words]
+    assert (units[0].pos, units[0].lemma, units[0].deprel) == ("noun", "間", "OBL")
+    assert (units[3].pos, units[3].deprel) == ("aux", "AUX")
+    assert (units[7].pos, units[7].lemma, units[7].features, units[7].deprel) == (
+        "part",
+        "な",
+        [],
+        "MARK",
+    )
+    for surface, lemma in [("え", "絵"), ("いや", "嫌"), ("間", "間")]:
+        noun = render.parse_sentence(
+            _sentence([(surface, lemma, "NOUN", None, 0, "root")]), lang="ja"
+        )
+        assert _mor_str(noun, ".") == f"noun|{lemma} ."

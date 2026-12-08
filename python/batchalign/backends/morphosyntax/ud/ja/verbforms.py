@@ -4,6 +4,10 @@ Fix Japanese verb forms.
 """
 
 def verbform(upos, target, text):
+    if upos == "intj" and text in {"え", "いや"}:
+        return "intj", text
+    if upos == "part" and text == "な":
+        return "part", "な"
     if "ちゃ" in text:
         return "sconj", "ば"
     if "なきゃ" in text:
@@ -106,8 +110,6 @@ def verbform(upos, target, text):
         return "verb", "呼ぶ"
     if "脱" in text:
         return "verb", "脱ぐ"
-    if text == "な" and upos == "part":
-        return "aux", "な"
     if text == "呼ん":
         return "verb", "呼ぶ"
     if text == "な" and upos == "aux":
@@ -128,8 +130,6 @@ def verbform(upos, target, text):
         return "sconj", "ちゃ"
     if target == "ない":
         return "aux", "ない"
-    if text == "な" and upos == "part":
-        return "aux", "な"
     if text == "脱" and upos == "noun":
         return "verb", "脱"
     if text == "よう" and upos == "aux":
