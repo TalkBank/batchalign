@@ -180,9 +180,8 @@ fn parse_and_time_word(
 
 /// Build a word-level utterance from individual word tokens.
 ///
-/// When `write_wor` is `true` and word-level timing is present, a `%wor`
-/// dependent tier is generated. When `false`, the `%wor` tier is omitted
-/// regardless of timing (BA2 default for transcribe).
+/// Generate a `%wor` tier when requested and the timed utterance contains
+/// items eligible for that tier.
 ///
 /// Words marked with `WordKind::Retrace` are grouped into consecutive runs
 /// and wrapped in proper CHAT retrace AST nodes:
@@ -273,10 +272,14 @@ fn build_word_utterance(
 
     let mut utterance = Utterance::new(main);
     if write_wor && has_timing {
-        let wor_tier = utterance.main.generate_wor_tier();
-        utterance
-            .dependent_tiers
-            .push(DependentTier::Wor(wor_tier).into());
+        let mut wor_tier = utterance.main.generate_wor_tier();
+        if !wor_tier.items.is_empty() {
+            // The utterance language precode belongs on the main tier.
+            wor_tier.language_code = None;
+            utterance
+                .dependent_tiers
+                .push(DependentTier::Wor(wor_tier).into());
+        }
     }
 
     Ok(Some(Line::utterance(utterance)))

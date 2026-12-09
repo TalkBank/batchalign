@@ -498,7 +498,7 @@ fn partition_wor_tier(
         per_child
             .into_iter()
             .map(|items| WorTier {
-                language_code: parent.language_code.clone(),
+                language_code: None,
                 items,
                 terminator: parent.terminator.clone(),
                 bullet: parent.bullet.clone(),
@@ -1237,6 +1237,7 @@ mod tests {
             @Participants:\tCHI Child\n\
             @ID:\teng|test|CHI|||||Child|||\n\
             *CHI:\t[- spa] hola amigo y como estas .\n\
+            %wor:\t[- spa] hola amigo y como estas .\n\
             @End\n";
         let chat = parse_chat(chat_text);
         let parent = get_utterance(&chat, 0).clone();
@@ -1248,8 +1249,12 @@ mod tests {
             .clone()
             .expect("fixture must parse [- spa] language code");
 
-        let result = split_utterance(parent, &[0, 0, 1, 1, 1, 1]);
-        assert!(result.len() >= 2);
+        assert_eq!(
+            parent.wor_tier().unwrap().language_code.as_ref(),
+            Some(&parent_lang)
+        );
+        let result = split_utterance(parent, &[0, 0, 1, 1, 1]);
+        assert_eq!(result.len(), 2);
 
         for (i, child) in result.iter().enumerate() {
             assert_eq!(
@@ -1257,6 +1262,9 @@ mod tests {
                 Some(&parent_lang),
                 "child {i} must carry the parent's [- spa] language code"
             );
+            let wor = child.wor_tier().expect("child must retain its word tier");
+            assert!(wor.language_code.is_none());
+            assert_eq!(wor.word_count(), [2, 3][i]);
         }
     }
 

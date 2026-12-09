@@ -432,6 +432,31 @@ mod tests {
     }
 
     #[test]
+    fn transcribe_omits_empty_wor_but_preserves_main_tier_and_word_times() {
+        let sid = SourceId::try_new("wor").expect("source ID");
+        let out = AsrOutput {
+            source_id: sid.clone(),
+            segments: vec![
+                fake_segment("spk_0", "xxx", 1000, 1500),
+                fake_segment("spk_1", "hallo", 2000, 2500),
+            ],
+        };
+        let chat = build_chat_from_asr(
+            &fake_media(&sid, "wav"),
+            &LanguageSpec::Code("afr".into()),
+            &out,
+        )
+        .expect("valid CHAT");
+        let text = chat.to_chat();
+        assert!(text.contains("*PAR0:\txxx . \x151000_1500\x15\n"));
+        let wor: Vec<_> = text
+            .lines()
+            .filter(|line| line.starts_with("%wor:"))
+            .collect();
+        assert_eq!(wor, ["%wor:\thallo \x152000_2500\x15 ."]);
+    }
+
+    #[test]
     fn afrikaans_asr_numbers_build_valid_chat() {
         let sid = SourceId::try_new("afr").expect("sid");
         let media = fake_media(&sid, "mp4");
