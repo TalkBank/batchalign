@@ -79,16 +79,11 @@ impl TaskRunner for CohesionTaskRunner {
                             "Invalid cohesion score at utterance {idx}"
                         )));
                     }
-                    let key = format!("w{}_{}", score.window, score.category);
-                    let ratio = if score.total == 0 {
-                        "NA".into()
-                    } else {
-                        format!("{:.3}", f64::from(score.matched) / f64::from(score.total))
-                    };
-                    fields.push(format!(
-                        "{key}={ratio} {key}_any={}",
-                        u8::from(score.matched > 0)
-                    ));
+                    if score.matched > 0 {
+                        let key = format!("w{}_{}", score.window, score.category);
+                        let ratio = f64::from(score.matched) / f64::from(score.total);
+                        fields.push(format!("{key}={ratio:.3} {key}_any=1"));
+                    }
                 }
                 scores.push(fields.join(" "));
             }

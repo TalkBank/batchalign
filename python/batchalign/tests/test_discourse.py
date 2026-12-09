@@ -78,8 +78,12 @@ def test_each_runner_replaces_only_its_own_tiers(tmp_path, task):
         def call(self, batch, **kwargs):
             assert all(b.language == "eng" for b in batch)
             return [CohesionOutput(source_id=b.source_id, rows=[
-                CohesionRow(markers=[None], scores=[]),
-                CohesionRow(markers=[0], scores=[dict(window=2, category="noun", matched=1, total=2)]),
+                CohesionRow(markers=[None], scores=[dict(window=2, category="noun", matched=0, total=1)]),
+                CohesionRow(markers=[0], scores=[
+                    dict(window=2, category="noun", matched=1, total=2),
+                    dict(window=2, category="verb", matched=0, total=1),
+                    dict(window=2, category="adjective", matched=0, total=0),
+                ]),
             ]) for b in batch]
 
     path = tmp_path / "sample.cha"
@@ -101,4 +105,6 @@ def test_each_runner_replaces_only_its_own_tiers(tmp_path, task):
         assert "%xcor:\t(2)" in text and "%xolp:\told" in text and "%xcoh:\told" in text
     else:
         assert "%xcor:\told" in text and "%xolp:\t(0)" in text
-        assert "%xcoh:\tw2_noun=0.500 w2_noun_any=1" in text
+        assert [line for line in text.splitlines() if line.startswith("%xcoh:")] == [
+            "%xcoh:\tw2_noun=0.500 w2_noun_any=1"
+        ]

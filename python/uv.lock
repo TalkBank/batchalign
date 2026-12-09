@@ -491,7 +491,7 @@ wheels = [
 
 [[package]]
 name = "batchalign"
-version = "0.10.14"
+version = "0.10.14.post1"
 source = { editable = "." }
 dependencies = [
     { name = "click" },

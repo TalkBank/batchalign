@@ -39,9 +39,9 @@ and WordNet. [Crossley, Kyle and McNamara (2016)](https://doi.org/10.3758/s13428
   (`w2`) and the previous two together (`w3`). Each score is the fraction of
   distinct current lemmas in its category that occur in that context.
   For example, `w2_noun=0.500` with `w2_noun_any=1` means that half the current
-  noun lemmas occurred in the preceding utterance. `NA` means the current
-  utterance had no lemmas in that category. A window appears once it has enough
-  preceding utterances.
+  noun lemmas occurred in the preceding utterance. Only categories with at
+  least one match appear. An utterance with no matches in either window has
+  no `%xcoh` tier.
 - Categories cover all lemmas, content words, arguments (nouns and pronouns),
   individual parts of speech, and WordNet noun and verb synonyms. Synonym scores
   compare current lemmas against the union of the preceding lemmas' WordNet
