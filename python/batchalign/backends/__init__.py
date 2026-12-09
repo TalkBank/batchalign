@@ -24,6 +24,7 @@ from batchalign.backends.base import (
     Morphosyntax,
     Translate,
     Coref,
+    Cohesion,
     declared_tasks,
 )
 from batchalign.backends.avqi import AvqiBackend
@@ -48,6 +49,8 @@ from batchalign.backends.fa import (
     Wav2Vec2FaBackend,
     WhisperFaBackend,
 )
+from batchalign.backends.coref import StanzaCorefBackend
+from batchalign.backends.cohesion import TaacoBackend
 from batchalign.backends.morphosyntax import StanzaBackend
 from batchalign.backends.speaker import PyannoteAIBackend, PyannoteBackend
 from batchalign.backends.translate import (
@@ -78,6 +81,9 @@ __all__ = [
     "Morphosyntax",
     "Translate",
     "Coref",
+    "Cohesion",
+    "StanzaCorefBackend",
+    "TaacoBackend",
     "declared_tasks",
     # AI
     "DspyAIBackend",

@@ -14,6 +14,9 @@ use serde::{Deserialize, Serialize};
 pub struct CorefInput {
     /// Identity dedupe key.
     pub source_id: SourceId,
+    /// Primary CHAT language. Older callers can omit it.
+    #[serde(default)]
+    pub language: Option<String>,
     /// Utterance text in CHAT order.
     pub utterances: Vec<String>,
     /// Optional per-utterance speaker codes (e.g. `"CHI"`, `"MOT"`).
@@ -26,11 +29,13 @@ impl CacheKey for CorefInput {
     fn hash(&self, hasher: &mut blake3::Hasher) {
         #[derive(Serialize)]
         struct K<'a> {
+            language: &'a Option<String>,
             utterances: &'a [String],
             speakers: &'a [String],
         }
         hash_serialized(
             &K {
+                language: &self.language,
                 utterances: &self.utterances,
                 speakers: &self.speakers,
             },
@@ -39,7 +44,7 @@ impl CacheKey for CorefInput {
     }
 }
 
-/// Output: per-utterance `%coref` content strings (no `%coref:` label), index-aligned.
+/// Output: per-utterance `%xcor` content strings (no `%xcor:` label), index-aligned.
 #[derive(Clone, Debug, Serialize, Deserialize, JsonSchema)]
 pub struct CorefOutput {
     /// Echoes input.

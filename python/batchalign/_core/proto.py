@@ -78,6 +78,10 @@ from batchalign._core._proto_generated import (  # noqa: F401
     # Coref
     CorefInput,
     CorefOutput,
+    CohesionInput,
+    CohesionOutput,
+    CohesionRow,
+    CohesionScore,
     # Compare
     CompareInput,
     CompareMetrics,
@@ -136,6 +140,7 @@ _TAG_TO_INPUT: dict[str, type] = {
     "Morphosyntax": MorphosyntaxInput,
     "Translate": TranslateInput,
     "Coref": CorefInput,
+    "Cohesion": CohesionInput,
     "Compare": CompareInput,
     "Convert": ConvertInput,
 }
@@ -151,6 +156,7 @@ _OUTPUT_TO_TAG: dict[type, str] = {
     MorphosyntaxOutput: "Morphosyntax",
     TranslateOutput: "Translate",
     CorefOutput: "Coref",
+    CohesionOutput: "Cohesion",
     CompareOutput: "Compare",
     MediaOutput: "Convert",
 }

@@ -165,6 +165,12 @@ def ai(*, ai_backend: Any, **opts: Any) -> Any:
     return Pipeline(tasks=[Task.Ai], backends=[ai_backend], **opts)
 
 
+def cohesion(*, cohesion_backend: Any, **opts: Any) -> Any:
+    """Local lexical cohesion."""
+    Task, Pipeline = _core()
+    return Pipeline(tasks=[Task.Cohesion], backends=[cohesion_backend], **opts)
+
+
 def coref(*, coref_backend: Any, **opts: Any) -> Any:
     """Coreference resolution."""
     Task, Pipeline = _core()
@@ -237,6 +243,7 @@ __all__ = [
     "translate",
     "ai",
     "coref",
+    "cohesion",
     "utseg",
     "compare",
     "convert",

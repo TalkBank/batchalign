@@ -28,6 +28,7 @@ pub mod asr;
 pub mod compare;
 pub mod convert;
 pub mod coref;
+pub mod cohesion;
 pub mod fa;
 pub mod phonetic;
 pub mod morphosyntax;

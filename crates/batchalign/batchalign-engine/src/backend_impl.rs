@@ -271,6 +271,7 @@ fn call_py_backend(
                 TaskInput::Morphosyntax(_) => "Morphosyntax",
                 TaskInput::Translate(_) => "Translate",
                 TaskInput::Coref(_) => "Coref",
+                TaskInput::Cohesion(_) => "Cohesion",
                 TaskInput::Compare(_) => "Compare",
                 TaskInput::Convert(_) => "Convert",
             })

@@ -29,6 +29,7 @@ def fake_core(monkeypatch):
         Morphosyntax = "Morphosyntax"
         Translate = "Translate"
         Coref = "Coref"
+        Cohesion = "Cohesion"
         Compare = "Compare"
         Convert = "Convert"
 

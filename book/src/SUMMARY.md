@@ -54,7 +54,7 @@
   - [CHAT processing options](batchalign/reference/chat-options.md)
   - [Language selection](batchalign/reference/language-handling.md)
   - [Language index](batchalign/reference/languages/overview.md)
-  - [Coreference interface](batchalign/user-guide/commands/coref.md)
+  - [Coreference and cohesion](batchalign/user-guide/commands/coref.md)
   - [Morphosyntax contract](batchalign/reference/morphosyntax.md)
   - [Dependency tiers](batchalign/reference/gra-format.md)
   - [Forced-alignment pipeline](batchalign/reference/forced-alignment.md)

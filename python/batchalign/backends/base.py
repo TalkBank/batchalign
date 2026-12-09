@@ -55,6 +55,7 @@ except ImportError:
         Morphosyntax = "Morphosyntax"
         Translate = "Translate"
         Coref = "Coref"
+        Cohesion = "Cohesion"
         Compare = "Compare"
 
     class BatchPolicy:  # type: ignore[no-redef]
@@ -200,6 +201,10 @@ class Translate(Backend):
     """Marker: this backend handles `Task.Translate` inputs."""
 
 
+class Cohesion(Backend):
+    """Marker for lexical cohesion backends."""
+
+
 class Coref(Backend):
     """Marker: this backend handles `Task.Coref` inputs."""
 
@@ -220,6 +225,7 @@ _TASK_BY_ABC: dict[type, Task] = {
     Morphosyntax: Task.Morphosyntax,
     Translate: Task.Translate,
     Coref: Task.Coref,
+    Cohesion: Task.Cohesion,
 }
 
 
@@ -245,6 +251,7 @@ __all__ = [
     "Morphosyntax",
     "Translate",
     "Coref",
+    "Cohesion",
     "Task",
     "BatchPolicy",
     "declared_tasks",

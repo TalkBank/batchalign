@@ -71,6 +71,7 @@ def fake_progress_core(monkeypatch):
         Morphosyntax = "Morphosyntax"
         Translate = "Translate"
         Coref = "Coref"
+        Cohesion = "Cohesion"
         Compare = "Compare"
 
     class ProgressKind(enum.Enum):

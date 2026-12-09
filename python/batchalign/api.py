@@ -105,6 +105,7 @@ _MARKER_ABCS = {
     ba_backends.Morphosyntax,
     ba_backends.Translate,
     ba_backends.Coref,
+    ba_backends.Cohesion,
     Backend,
 }
 

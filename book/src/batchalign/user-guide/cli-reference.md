@@ -62,6 +62,8 @@ beside transcripts. Transcript headers and output locations are preserved.
 
 | Command | Purpose |
 |---|---|
+| [`coref`](commands/coref.md) | Resolve entity mentions with Stanza |
+| [`cohesion`](commands/coref.md) | Measure local English lexical overlap with TAACO |
 | `transcribe` | Recording to CHAT transcript |
 | `align` | Forced alignment of CHAT against audio |
 | `avqi` | Measure paired sustained-vowel and continuous-speech audio; write `avqi.csv` |
@@ -300,6 +302,4 @@ batchalign version
 ## Removed or unregistered interfaces
 
 The current command registry does not expose `serve`, `jobs`, `logs`, `setup`,
-`doctor`, `bench`, `benchmark`, `eval`, or `coref`. A coreference recipe and backend interface
-exist in the Python API, but the module under `cli/hidden/` is not registered as
-a public command. Old server and benchmark examples are not current CLI syntax.
+`doctor`, `bench`, `benchmark`, or `eval`. Old server and benchmark examples are not current CLI syntax.

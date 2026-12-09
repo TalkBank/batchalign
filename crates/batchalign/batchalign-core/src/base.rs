@@ -11,6 +11,7 @@ use crate::proto::ai::{AiInput, AiOutput};
 use crate::proto::asr::{AsrInput, AsrOutput};
 use crate::proto::compare::{CompareInput, CompareOutput};
 use crate::proto::convert::{ConvertInput, MediaOutput};
+use crate::proto::cohesion::{CohesionInput, CohesionOutput};
 use crate::proto::coref::{CorefInput, CorefOutput};
 use crate::proto::fa::{FaInput, FaOutput};
 use crate::proto::morphosyntax::{MorphosyntaxInput, MorphosyntaxOutput};
@@ -75,6 +76,8 @@ pub enum Task {
     Phonetic,
     /// Acoustic Voice Quality Index from a pair of recordings.
     Avqi,
+    /// Local lexical cohesion across utterances.
+    Cohesion,
 }
 
 impl Task {
@@ -98,7 +101,7 @@ impl Task {
             Task::Fa => &[Task::UtSeg, Task::Utr],
             Task::Morphosyntax => &[Task::UtSeg],
             Task::Phonetic => &[Task::UtSeg, Task::Utr, Task::Fa],
-            Task::Coref => &[Task::Morphosyntax],
+            Task::Coref | Task::Cohesion => &[Task::UtSeg, Task::Morphosyntax],
             Task::Translate => &[Task::Morphosyntax],
             Task::Compare => &[],
             Task::Convert | Task::Avqi => &[],
@@ -118,6 +121,7 @@ impl Task {
             Task::Translate => "translate",
             Task::Phonetic => "phonetic",
             Task::Coref => "coref",
+            Task::Cohesion => "cohesion",
             Task::Compare => "compare",
             Task::Convert => "convert",
             Task::Avqi => "avqi",
@@ -125,7 +129,7 @@ impl Task {
     }
 
     /// Every variant — useful for iteration in tests and codegen.
-    pub const ALL: [Task; 13] = [
+    pub const ALL: [Task; 14] = [
         Task::Ai,
         Task::Asr,
         Task::Fa,
@@ -139,6 +143,7 @@ impl Task {
         Task::Compare,
         Task::Convert,
         Task::Avqi,
+        Task::Cohesion,
     ];
 }
 
@@ -223,6 +228,7 @@ union_input_output! {
         Morphosyntax(MorphosyntaxInput) => Morphosyntax,
         Translate(TranslateInput) => Translate,
         Coref(CorefInput) => Coref,
+        Cohesion(CohesionInput) => Cohesion,
         Compare(CompareInput) => Compare,
         Convert(ConvertInput) => Convert,
     }
@@ -238,6 +244,7 @@ union_input_output! {
         Morphosyntax(MorphosyntaxOutput),
         Translate(TranslateOutput),
         Coref(CorefOutput),
+        Cohesion(CohesionOutput),
         Compare(CompareOutput),
         Convert(MediaOutput),
     }
@@ -275,6 +282,7 @@ try_from_output! {
     Morphosyntax(MorphosyntaxOutput),
     Translate(TranslateOutput),
     Coref(CorefOutput),
+    Cohesion(CohesionOutput),
     Compare(CompareOutput),
     Convert(MediaOutput),
 }

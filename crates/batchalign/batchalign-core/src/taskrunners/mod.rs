@@ -9,6 +9,8 @@ pub mod asr;
 pub mod compare;
 pub mod convert;
 pub mod coref;
+pub mod cohesion;
+mod discourse;
 pub mod fa;
 mod media;
 pub mod phonetic;
@@ -40,6 +42,7 @@ pub fn canonical(task: Task) -> Box<dyn DynTaskRunner> {
         Task::Morphosyntax => Box::new(morphosyntax::MorphosyntaxTaskRunner::default()),
         Task::Translate => Box::new(translate::TranslateTaskRunner),
         Task::Utr => Box::new(utr::UtrTaskRunner),
+        Task::Cohesion => Box::new(cohesion::CohesionTaskRunner),
         Task::Coref => Box::new(coref::CorefTaskRunner),
         Task::Compare => Box::new(compare::CompareTaskRunner),
         Task::Convert => Box::new(convert::ConvertTaskRunner),

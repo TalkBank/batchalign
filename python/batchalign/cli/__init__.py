@@ -68,6 +68,8 @@ _LAZY_SUBCOMMANDS: dict[str, tuple[str, str]] = {
         "batchalign.cli.utseg",
         "Utterance segmentation pass over CHAT.",
     ),
+    "coref": ("batchalign.cli.coref", "Resolve coreferent mentions across CHAT utterances."),
+    "cohesion": ("batchalign.cli.cohesion", "Measure English lexical overlap across CHAT utterances."),
     "compare": (
         "batchalign.cli.compare",
         "Compare each transcript in FOLDER against its gold template.",

@@ -37,6 +37,7 @@ from batchalign.backends.base import (
     ASR,
     Backend,
     Coref,
+    Cohesion,
     FA,
     Morphosyntax,
     Speaker,
@@ -71,5 +72,6 @@ __all__ = [
     "Morphosyntax",
     "Translate",
     "Coref",
+    "Cohesion",
     "declared_tasks",
 ]

@@ -7,7 +7,7 @@ build-backend = "maturin"
 
 [project]
 name = "batchalign"
-version = "0.10.13.post3"
+version = "0.10.14"
 description = "TalkBank CHAT processing pipeline"
 readme = "batchalign/README.md"
 license = "BSD-3-Clause"
@@ -78,6 +78,8 @@ dependencies = [
 # `nltk` powers the CHATUtterance BERT segmenter's sentence split (BA2 parity).
 whisper      = ["transformers>=4.57,<5", "torch>=2.0", "torchaudio>=2.0", "nltk>=3.8", "openai-whisper", "numba>=0.62.1,<0.63; sys_platform == 'darwin' and platform_machine == 'x86_64'", "pycountry", "num2words"]
 malayalam    = ["transformers>=4.57,<5", "torch>=2.0", "torchaudio>=2.0", "wtpsplit"]
+coref = ["batchalign[stanza]", "peft>=0.6.1", "sentencepiece"]
+cohesion = ["nltk>=3.9"]
 stanza = [
     "stanza>=1.15.0,<1.16",
     "transformers>=4.57,<5",
@@ -118,10 +120,11 @@ ai           = ["dspy-ai"]
 # Server-Sent Events.
 api          = ["fastapi>=0.110", "uvicorn[standard]>=0.27", "sse-starlette>=2.0", "python-multipart>=0.0.9"]
 all = [
+    "peft>=0.6.1",
     "praat-parselmouth>=0.4.7,<0.5",
     # Windows needs streaming model reads to avoid full-file COW commit charges.
     "safetensors>=0.8; sys_platform == 'win32'",
-    "transformers>=4.57,<5", "torch>=2.0,<2.9", "torchaudio>=2.0,<2.9", "nltk>=3.8",
+    "transformers>=4.57,<5", "torch>=2.0,<2.9", "torchaudio>=2.0,<2.9", "nltk>=3.9",
     "openai-whisper", "numba>=0.62.1,<0.63; sys_platform == 'darwin' and platform_machine == 'x86_64'", "pycountry", "num2words",
     "stanza>=1.15.0,<1.16",
     "torch<2.3; sys_platform == 'darwin' and platform_machine == 'x86_64'",
