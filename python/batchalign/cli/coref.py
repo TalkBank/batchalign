@@ -21,9 +21,8 @@ InputList = Annotated[Path | None, typer.Option("--input-list", "--file-list", "
 Output = Annotated[Path | None, typer.Option("--out", "-o", help="Output folder. Defaults to updating inputs in place.")]
 
 
-CsvSummary = Annotated[bool, typer.Option(
-    "--csv", help="Also write a .cohesion.csv summary per transcript (TAACO only)."
-)]
+# Keep scripts written for 0.10.15 working. TAACO always emits the summary.
+CsvSummary = Annotated[bool, typer.Option("--csv", hidden=True)]
 
 
 def _run(ctx, paths, input_list, out, engine, csv_summary=False):
@@ -37,7 +36,7 @@ def _run(ctx, paths, input_list, out, engine, csv_summary=False):
 
     def write_result(result):
         target = write_outcome(result, root, out)
-        if csv_summary:
+        if lexical:
             from .cohesion import write_summary
 
             write_summary(target)
@@ -71,5 +70,5 @@ def register(app: typer.Typer) -> None:
         csv_summary: CsvSummary = False,
         engine: CorefEngine = typer.Option(CorefEngine.ud, "--engine", case_sensitive=False),
     ) -> None:
-        """Resolve entity mentions with Stanza. Select taaco for lexical cohesion."""
+        """Resolve entity mentions with Stanza. Select taaco for lexical cohesion and a CSV summary."""
         _run(ctx, paths, input_list, out, engine, csv_summary)

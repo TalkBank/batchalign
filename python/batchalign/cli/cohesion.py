@@ -50,5 +50,5 @@ def register(app: typer.Typer) -> None:
         out: Output = None,
         csv_summary: CsvSummary = False,
     ) -> None:
-        """Mark repeated arguments and measure local lemma overlap with TAACO."""
+        """Measure local lexical overlap with TAACO and write a CSV beside each CHAT file."""
         _run(ctx, paths, input_list, out, CorefEngine.taaco, csv_summary)

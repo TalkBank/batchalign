@@ -122,3 +122,52 @@ def test_cohesion_summary_includes_zero_windows(tmp_path):
         rows = list(csv.reader(summary))
     assert ["2", "noun", "2", "0.25", "0.5"] in rows
     assert ["3", "noun", "1", "0.0", "0.0"] in rows
+
+
+@pytest.mark.parametrize("args", [
+    ["cohesion"], ["coref", "--engine", "taaco"], ["cohesion", "--csv"], ["coref"],
+])
+@pytest.mark.parametrize("in_place", [False, True])
+def test_cli_summary_follows_chat_output(tmp_path, monkeypatch, args, in_place):
+    import batchalign as ba
+    from batchalign._core.proto import CohesionOutput, CohesionRow, CorefOutput
+    from batchalign.cli import app
+    from typer.testing import CliRunner
+
+    class Scores(ba.Cohesion):
+        name = "test:summary"
+        batch_policy = ba.BatchPolicy.one()
+
+        def call(self, batch, **kwargs):
+            return [CohesionOutput(source_id=b.source_id, rows=[
+                CohesionRow(markers=[None], scores=[]),
+                CohesionRow(markers=[None], scores=[
+                    dict(window=2, category="noun", matched=1, total=1),
+                ]),
+            ]) for b in batch]
+
+    class Chains(ba.Coref):
+        name = "test:chains"
+        batch_policy = ba.BatchPolicy.one()
+
+        def call(self, batch, **kwargs):
+            return [CorefOutput(source_id=b.source_id, annotations=["(0)", "(0)"]) for b in batch]
+
+    monkeypatch.setattr(ba, "TaacoBackend", Scores)
+    monkeypatch.setattr(ba, "StanzaCorefBackend", Chains)
+    source = tmp_path / "sample.cha"
+    source.write_text("@UTF8\n@Begin\n@Languages:\teng\n@Participants:\tCHI Target_Child\n"
+                      "@ID:\teng|test|CHI|||||Target_Child|||\n"
+                      "*CHI:\tdog .\n*CHI:\tdog .\n@End\n")
+    output = tmp_path if in_place else tmp_path / "out"
+    options = [] if in_place else ["-o", str(output)]
+    result = CliRunner().invoke(app, [*args, str(source), *options])
+    assert result.exit_code == 0, result.output
+    assert (output / source.name).exists()
+    summary = output / "sample.cohesion.csv"
+    if args == ["coref"]:
+        assert not summary.exists()
+    else:
+        assert "2,noun,1,1.0,1.0" in summary.read_text()
+    if not in_place:
+        assert not source.with_suffix(".cohesion.csv").exists()
