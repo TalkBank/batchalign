@@ -103,8 +103,10 @@ def test_diarize_cloud_cli_relabels_timed_chat_end_to_end(
         "@ID:\teng|batchalign|PAR0|||||Participant|||\n"
         "@ID:\teng|batchalign|PAR1|||||Participant|||\n"
         "@Media:\tsample, audio\n"
-        "*PAR0:\thello . \x150_400\x15\n"
+        "*PAR0:\thello . \x150_800\x15\n"
         "*PAR0:\tgoodbye . \x15600_1000\x15\n"
+        "*PAR0:\tfirst . \x152000_3900\x15\n"
+        "*PAR1:\tsecond . \x153000_5000\x15\n"
         "@End\n",
         encoding="utf-8",
     )
@@ -112,7 +114,7 @@ def test_diarize_cloud_cli_relabels_timed_chat_end_to_end(
         wav.setnchannels(1)
         wav.setsampwidth(2)
         wav.setframerate(16_000)
-        wav.writeframes(b"\x00\x00" * 16_000)
+        wav.writeframes(b"\x00\x00" * 80_000)
 
     class FakeCloudSpeaker(ba.Speaker):
         @property
@@ -133,7 +135,7 @@ def test_diarize_cloud_cli_relabels_timed_chat_end_to_end(
                                 start_ms=0, end_ms=500, speaker="speaker-a"
                             ),
                             DiarizationSegment(
-                                start_ms=501, end_ms=1000, speaker="speaker-b"
+                                start_ms=450, end_ms=5000, speaker="speaker-b"
                             ),
                         ]
                     ),
@@ -148,7 +150,7 @@ def test_diarize_cloud_cli_relabels_timed_chat_end_to_end(
     result = CliRunner().invoke(
         app,
         [
-            "--parallel", "1", "diarize", str(chat),
+            "--parallel", "1", "speaker", str(chat),
             "--out", str(output), "--engine", "pyannote-ai",
         ],
     )
@@ -156,5 +158,7 @@ def test_diarize_cloud_cli_relabels_timed_chat_end_to_end(
     assert result.exit_code == 0, result.output
     rendered = (output / "sample.cha").read_text(encoding="utf-8")
     assert "speaker: fake-pyannote-cloud" in rendered
-    assert "*PAR0:\thello" in rendered
+    assert "*PAR0:\thello . \x150_800\x15" in rendered
     assert "*PAR1:\tgoodbye" in rendered
+    assert "*PAR1:\tfirst . \x152000_3000\x15" in rendered
+    assert "*PAR1:\tsecond . \x153000_5000\x15" in rendered

@@ -151,12 +151,17 @@ class PyannoteAIBackend(Speaker):
                     f"{type(item).__name__}"
                 )
 
+        started = time.monotonic()
         job_ids: dict[str, str] = {}
         for source_id, item in speaker_items.items():
             media_url = self._upload_audio(item.audio)
             speaker_count = int(item.num_speakers or self._num_speakers or 0)
             job_ids[source_id] = self._submit_job(media_url, speaker_count)
+        submitted = time.monotonic()
+        _LOG.info("pyannoteAI prepared and submitted %d jobs in %.1fs",
+                  len(job_ids), submitted - started)
         completed = self._poll_until_all_done(job_ids)
+        _LOG.info("pyannoteAI waited %.1fs for cloud results", time.monotonic() - submitted)
 
         outputs: list[Any] = []
         for item in batch:

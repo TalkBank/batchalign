@@ -66,14 +66,14 @@ def register(app: typer.Typer) -> None:
             help="Expected speaker count; zero auto-detects.",
         ),
     ) -> None:
-        """Diarize timed CHAT and write speaker assignments back into CHAT."""
+        """Identify speakers in timed CHAT using the recording."""
         import batchalign as ba
 
         selection = resolve_inputs(paths, input_list, CHAT_EXTENSIONS)
         opts = cli_options(ctx)
 
         with Interface.open(
-            command="diarize",
+            command=ctx.info_name or "speaker",
             params={
                 "engine": engine.value,
                 "num_speakers": num_speakers or "auto",

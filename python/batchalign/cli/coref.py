@@ -21,12 +21,27 @@ InputList = Annotated[Path | None, typer.Option("--input-list", "--file-list", "
 Output = Annotated[Path | None, typer.Option("--out", "-o", help="Output folder. Defaults to updating inputs in place.")]
 
 
-def _run(ctx, paths, input_list, out, engine):
+CsvSummary = Annotated[bool, typer.Option(
+    "--csv", help="Also write a .cohesion.csv summary per transcript (TAACO only)."
+)]
+
+
+def _run(ctx, paths, input_list, out, engine, csv_summary=False):
     import batchalign as ba
 
     selection = resolve_inputs(paths, input_list, CHAT_EXTENSIONS)
     opts = cli_options(ctx)
     lexical = engine is CorefEngine.taaco
+    if csv_summary and not lexical:
+        raise typer.BadParameter("--csv requires cohesion or coref --engine taaco")
+
+    def write_result(result):
+        target = write_outcome(result, root, out)
+        if csv_summary:
+            from .cohesion import write_summary
+
+            write_summary(target)
+
     with Interface.open(
         command="cohesion" if lexical else "coref",
         params={"engine": engine.value},
@@ -42,7 +57,7 @@ def _run(ctx, paths, input_list, out, engine):
         inputs, root = collect_chat_inputs(selection)
         for inp in inputs:
             ui.push(Task.from_input(inp))
-        list(ui.run_pipeline(pipe, inputs, on_outcome=lambda result: write_outcome(result, root, out)))
+        list(ui.run_pipeline(pipe, inputs, on_outcome=write_result))
     raise typer.Exit(code=ui.exit_code)
 
 
@@ -53,7 +68,8 @@ def register(app: typer.Typer) -> None:
         paths: ChatPaths = None,
         input_list: InputList = None,
         out: Output = None,
+        csv_summary: CsvSummary = False,
         engine: CorefEngine = typer.Option(CorefEngine.ud, "--engine", case_sensitive=False),
     ) -> None:
         """Resolve entity mentions with Stanza. Select taaco for lexical cohesion."""
-        _run(ctx, paths, input_list, out, engine)
+        _run(ctx, paths, input_list, out, engine, csv_summary)

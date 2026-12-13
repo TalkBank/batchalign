@@ -258,6 +258,32 @@ fn relabel_utterances_by_diarization(
                 .map(|participant| Line::header(Header::ID(participant.id))),
         );
     }
+    // Relabeling can merge overlapping turns, even across intervening
+    // speakers. Preserve each onset where possible and trim only that
+    // speaker's preceding turn. Split coincident onsets in transcript order.
+    let mut previous: BTreeMap<&str, &mut Bullet> = BTreeMap::new();
+    for line in &mut new_lines {
+        let Line::Utterance(u) = line else { continue };
+        let Some(current) = u.main.content.bullet.as_mut() else {
+            continue;
+        };
+        if let Some(prior) = previous.get_mut(u.main.speaker.as_str()) {
+            let start = current.timing.start_ms;
+            if prior.timing.end_ms > start {
+                let boundary = if start > prior.timing.start_ms {
+                    start
+                } else {
+                    let left = prior.timing.start_ms;
+                    let right = prior.timing.end_ms.min(current.timing.end_ms);
+                    left + (right.saturating_sub(left) / 2).max(1)
+                };
+                prior.timing.end_ms = boundary;
+                current.timing.start_ms = boundary;
+                current.timing.end_ms = current.timing.end_ms.max(boundary + 1);
+            }
+        }
+        previous.insert(u.main.speaker.as_str(), current);
+    }
     chat.ast_mut().lines = new_lines.into();
     Ok(())
 }

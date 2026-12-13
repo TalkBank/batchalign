@@ -44,7 +44,7 @@ is processed once. Whitespace around list entries is trimmed.
 from the common input root. Without it, CHAT transformation commands write beside
 or over their input as described below. See [Command I/O](../reference/command-io.md).
 
-CHAT commands (`align`, `phonetic`, `diarize`, `morphotag`, `translate`, `utseg`,
+CHAT commands (`align`, `phonetic`, `speaker`, `diarize`, `morphotag`, `translate`, `utseg`,
 `ai`, and `compare`) also accept `-m/--media DIR` for a separate media hierarchy:
 
 ```bash
@@ -67,14 +67,14 @@ beside transcripts. Transcript headers and output locations are preserved.
 | `transcribe` | Recording to CHAT transcript |
 | `align` | Forced alignment of CHAT against audio |
 | `avqi` | Measure paired sustained-vowel and continuous-speech audio; write `avqi.csv` |
-| `phonetic` | Add observed IPA to `%pho` using audio and phone-sequence DP |
+| `phonetic` | Add a `%pho` tier with IPA for how main-line words were pronounced |
 | `morphotag` | Add `%mor` and `%gra` |
 | `utseg` | Revise utterance segmentation |
 | `translate` | Add translation tiers |
 | `compare` | Compare CHAT against `.gold.cha` references |
 | `convert` | Convert media to WAV or MP3 |
-| `diarize` | Assign speakers to existing timed CHAT |
-| `ai` | Apply an AI editing instruction to CHAT |
+| `speaker` (alias `diarize`) | Assign speakers to existing timed CHAT |
+| `ai` | Apply one editing instruction to each utterance with a language model |
 | `cache` | Inspect or clear the result cache |
 | `version` | Print version and build information |
 | `daemon` | Run the separate HTTP service |
@@ -152,7 +152,10 @@ Accepts the shared input selection and `-o/--out` options above.
 |---|---|---|
 | `--format` | Required | Choices: `mp3`, `wav`. Output format: mp3 or wav. |
 
-## diarize
+## speaker
+
+Run `batchalign speaker transcripts/ -o labeled/` to assign speakers from
+matching recordings. The original `batchalign diarize` spelling also works.
 
 Accepts the shared input selection and `-o/--out` options above.
 

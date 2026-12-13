@@ -8,7 +8,7 @@ test('no engines appear until a language is entered', () => {
 test('recommendations follow language and omit retired engines', () => {
   expect(recommendedAsr('eng')).toEqual(['RevAI', 'ChatWhisperBackend']);
   expect(recommendedAsr('yue').slice(0, 2)).toEqual(['AliyunAsrBackend', 'FunAsrBackend']);
-  expect(recommendedAsr('zho')).toEqual(['RevAI', 'FunAudioBackend']);
+  expect(recommendedAsr('zho')).toEqual(['RevAI', 'Qwen3AsrBackend', 'FunAudioBackend']);
   expect(recommendedAsr('spa')).toEqual(['RevAI', 'GoogleGenAIBackend', 'OpenAIWhisperBackend', 'Qwen3AsrBackend']);
   expect(selectedAsr('eng', 'WhisperBackend')).toBe('');
   expect(selectedAsr('eng', 'RevAI')).toBe('RevAI');

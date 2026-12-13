@@ -121,7 +121,7 @@ def register(app: typer.Typer) -> None:
         ),
         engine: AsrEngine = typer.Option(
             AsrEngine.rev, "--engine", case_sensitive=False,
-            help="ASR engine: rev | google | whisper | chatwhisper | openai | funaudio | tencent | qwen3 | pasketti | malayalam.",
+            help="ASR engine: rev | google | whisper | chatwhisper | openai | funaudio | tencent | qwen3 (adult Mandarin) | pasketti | malayalam.",
         ),
         lang: str = typer.Option(
             ...,

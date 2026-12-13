@@ -71,7 +71,7 @@ def register(app: typer.Typer) -> None:
             help="Per-utterance DSPy LM timeout in seconds.",
         ),
     ) -> None:
-        """Run generic AI transcript editing."""
+        """Apply one editing instruction to each utterance with a language model."""
         import batchalign as ba
 
         selection = resolve_inputs(paths, input_list, CHAT_EXTENSIONS)

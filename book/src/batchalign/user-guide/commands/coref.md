@@ -9,7 +9,7 @@ write a copy. Running the commands in succession keeps both analyses.
 python -m pip install 'batchalign[coref,cohesion]'
 python -m nltk.downloader averaged_perceptron_tagger_eng wordnet
 batchalign coref interviews/ -o with-chains/
-batchalign cohesion with-chains/ -o with-both/
+batchalign cohesion with-chains/ -o with-both/ --csv
 ```
 
 ## Stanza coreference
@@ -47,6 +47,12 @@ and WordNet. [Crossley, Kyle and McNamara (2016)](https://doi.org/10.3758/s13428
   compare current lemmas against the union of the preceding lemmas' WordNet
   synonym sets. These per-utterance scores cover the local lexical component
   of TAACO. Paragraph and whole-text indices are outside this command's scope.
+
+Use `--csv` with either TAACO command to write `NAME.cohesion.csv` beside
+each output transcript. Each row gives the window size, category, number of
+complete windows, mean of the reported overlap scores, and fraction of windows
+with a match. Missing scores count as zero. If a transcript is too short for
+a window size, both averages are blank.
 
 The Python recipes are `ba.recipes.coref(coref_backend=ba.StanzaCorefBackend())`
 and `ba.recipes.cohesion(cohesion_backend=ba.TaacoBackend())`.

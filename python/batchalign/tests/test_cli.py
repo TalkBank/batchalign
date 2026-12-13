@@ -19,6 +19,7 @@ SUBCOMMANDS = [
     "utseg",
     "compare",
     "convert",
+    "speaker",
     "diarize",
 ]
 
@@ -580,3 +581,10 @@ def test_transcribe_omits_word_timing_unless_requested(
 
     assert result.exit_code == 0, result.output
     assert written == [expected_strip]
+
+
+def test_qwen_mandarin_language():
+    from batchalign.backends._qwen_lang import qwen_language_name
+    from batchalign.lang import LanguageCode
+
+    assert qwen_language_name(LanguageCode.from_str("cmn")) == "Chinese"

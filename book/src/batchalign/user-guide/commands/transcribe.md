@@ -33,6 +33,12 @@ The first run downloads the selected model. `--engine openai` selects the local
 `openai-whisper` package; it does not mean the hosted OpenAI transcription API.
 See [CLI reference](../cli-reference.md#transcribe) for the engine choices.
 
+For adult Mandarin, install `batchalign[qwen3]` and run
+
+```bash
+batchalign transcribe recordings/ -o transcripts/ --lang cmn --engine qwen3
+```
+
 ## Pasketti for English child speech
 
 Install `batchalign[qwen3]`, then select the Pasketti word checkpoint:

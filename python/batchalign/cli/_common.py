@@ -270,8 +270,8 @@ def write_outcome(
     *,
     output_suffix: str | None = None,
     strip_word_timing: bool = False,
-) -> None:
-    """Write one outcome to disk."""
+) -> Path:
+    """Write one outcome to disk and return its path."""
     src_str = getattr(outcome, "source_id", None)
     if not src_str:
         raise typer.BadParameter("outcome missing source_id; cannot determine output path")
@@ -288,6 +288,7 @@ def write_outcome(
         safe_resolve(target.parent, out_dir.resolve())
     target.parent.mkdir(parents=True, exist_ok=True)
     outcome.write(str(target), strip_word_timing=strip_word_timing)
+    return target
 
 
 def require_api_key(provider: str, ini_key: str, env_var: str) -> str:

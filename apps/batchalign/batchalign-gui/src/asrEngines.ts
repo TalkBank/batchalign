@@ -12,6 +12,7 @@ export const ASR_LABELS: Record<string, string> = {
   RevAI: "Rev.AI (cloud)",
 };
 export const ASR_NOTES: Record<string, string> = {
+  Qwen3AsrBackend: "Adult Mandarin",
   AliyunAsrBackend: "Adult Cantonese",
   FunAsrBackend: "Child Cantonese",
 };
@@ -29,7 +30,7 @@ export function recommendedAsr(raw: string, available?: string[]): string[] {
   const language = asrLanguage(raw);
   const specific = language === "eng" ? ["ChatWhisperBackend"]
     : language === "yue" ? ["AliyunAsrBackend", "FunAsrBackend"]
-    : language === "zho" || language === "cmn" ? ["FunAudioBackend"] : GENERAL;
+    : language === "zho" || language === "cmn" ? ["Qwen3AsrBackend", "FunAudioBackend"] : GENERAL;
   const choices = availableAsr(raw, available);
   const recommended = specific.filter(engine => choices.includes(engine));
   if (!choices.length) return [];

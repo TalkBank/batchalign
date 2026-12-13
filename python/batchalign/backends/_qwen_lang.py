@@ -2,7 +2,9 @@
 
 Qwen3-ASR and Qwen3-ForcedAligner both want an English language *name*
 ("English", "Cantonese", "Spanish", …) on their `language=` kwarg.
-`pycountry`'s `.name` covers most codes; two need overrides:
+`pycountry`'s `.name` covers most codes; some need overrides:
+
+* `cmn` → "Chinese" for Mandarin speech.
 
 * `yue` → "Cantonese" — pycountry calls it "Yue Chinese"; Qwen silently
   drops the academic form to auto-detect.
@@ -17,6 +19,7 @@ from __future__ import annotations
 from batchalign.lang import LanguageCode
 
 _QWEN_NAME_OVERRIDE: dict[str, str] = {
+    "cmn": "Chinese",
     "yue": "Cantonese",
     "ell": "Greek",
     "gre": "Greek",

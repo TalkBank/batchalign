@@ -52,7 +52,7 @@ def register(app: typer.Typer) -> None:
             "Lower this to reduce memory use.",
         ),
     ) -> None:
-        """Add observed IPA to `%pho`, preserving existing phonetic tiers.
+        """Add a %pho tier with IPA for how main-line words were pronounced.
 
         Requires utterance timing bullets (run utr first if absent).
         PhoneticXeus shares approximately 20-second windows across utterances;

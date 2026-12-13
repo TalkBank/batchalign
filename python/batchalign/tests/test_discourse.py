@@ -108,3 +108,17 @@ def test_each_runner_replaces_only_its_own_tiers(tmp_path, task):
         assert [line for line in text.splitlines() if line.startswith("%xcoh:")] == [
             "%xcoh:\tw2_noun=0.500 w2_noun_any=1"
         ]
+
+
+def test_cohesion_summary_includes_zero_windows(tmp_path):
+    import csv
+    from batchalign.cli.cohesion import write_summary
+
+    chat = tmp_path / "example.cha"
+    chat.write_text("*A:\tdog .\n*B:\tdog cat .\n%xcoh:\tw2_noun=0.500\n"
+                    "\tw2_noun_any=1\n*A:\tfish .\n")
+    write_summary(chat)
+    with chat.with_suffix(".cohesion.csv").open() as summary:
+        rows = list(csv.reader(summary))
+    assert ["2", "noun", "2", "0.25", "0.5"] in rows
+    assert ["3", "noun", "1", "0.0", "0.0"] in rows

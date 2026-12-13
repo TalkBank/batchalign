@@ -62,7 +62,7 @@ _LAZY_SUBCOMMANDS: dict[str, tuple[str, str]] = {
     ),
     "ai": (
         "batchalign.cli.ai",
-        "Run generic AI transcript editing over CHAT files.",
+        "Apply one editing instruction to each utterance with a language model.",
     ),
     "utseg": (
         "batchalign.cli.utseg",
@@ -80,11 +80,15 @@ _LAZY_SUBCOMMANDS: dict[str, tuple[str, str]] = {
     ),
     "phonetic": (
         "batchalign.cli.phonetic",
-        "Transcribe observed IPA into CHAT %pho tiers.",
+        "Add a %pho tier with IPA for how main-line words were pronounced.",
+    ),
+    "speaker": (
+        "batchalign.cli.diarize",
+        "Identify speakers in timed CHAT using the recording.",
     ),
     "diarize": (
         "batchalign.cli.diarize",
-        "Detect anonymous speaker turns and write turns JSON.",
+        "Alias for speaker.",
     ),
     "version": (
         "batchalign.cli.version",
