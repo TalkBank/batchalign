@@ -33,7 +33,7 @@ def _build_backend(ba: Any, engine: DiarizeEngine, num_speakers: int) -> Any:
 
 def register(app: typer.Typer) -> None:
     @app.command()
-    def diarize(
+    def speaker(
         ctx: typer.Context,
         paths: list[Path] | None = typer.Argument(
             None,

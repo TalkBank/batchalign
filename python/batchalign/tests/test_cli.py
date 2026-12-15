@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+import re
+
 import pytest
 import typer
 from typer.testing import CliRunner
@@ -20,7 +22,6 @@ SUBCOMMANDS = [
     "compare",
     "convert",
     "speaker",
-    "diarize",
 ]
 
 
@@ -30,11 +31,14 @@ def test_root_help():
     assert result.exit_code == 0
     for cmd in SUBCOMMANDS:
         assert cmd in result.output, f"missing {cmd} in root --help"
+    # Match command rows, since descriptions also mention speakers.
+    plain = re.sub(r"\x1b\[[0-9;]*m", "", result.output)
+    assert re.findall(r"(?m)^[ │]*(speaker|diarize)\b", plain) == ["speaker"]
     assert "--parallel" in result.output
     assert "--workers" not in result.output
 
 
-@pytest.mark.parametrize("cmd", SUBCOMMANDS)
+@pytest.mark.parametrize("cmd", [*SUBCOMMANDS, "diarize"])
 def test_subcommand_help(cmd):
     runner = CliRunner()
     result = runner.invoke(app, [cmd, "--help"])
@@ -46,7 +50,6 @@ def _help(cmd: str) -> str:
     # Collapse the Rich box-drawing wrapping AND ANSI styling so
     # option/value tokens that get split across lines or wrapped in
     # color escapes are still greppable as substrings.
-    import re
     out = CliRunner().invoke(app, [cmd, "--help"]).output
     out = re.sub(r"\x1b\[[0-9;]*m", "", out)
     return "".join(ch for ch in out if ch not in "│─╭╮╰╯").replace("\n", " ")

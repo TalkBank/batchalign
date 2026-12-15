@@ -86,10 +86,6 @@ _LAZY_SUBCOMMANDS: dict[str, tuple[str, str]] = {
         "batchalign.cli.diarize",
         "Identify speakers in timed CHAT using the recording.",
     ),
-    "diarize": (
-        "batchalign.cli.diarize",
-        "Alias for speaker.",
-    ),
     "version": (
         "batchalign.cli.version",
         "Print version, git SHA, and contributors.",
@@ -122,6 +118,9 @@ class LazyTyperGroup(TyperGroup):
         return sorted(names)
 
     def get_command(self, ctx: click.Context, cmd_name: str) -> click.Command | None:
+        # Resolve the legacy spelling without listing it in help or completion.
+        if cmd_name == "diarize":
+            cmd_name = "speaker"
         existing = super().get_command(ctx, cmd_name)
         if existing is not None:
             return existing
