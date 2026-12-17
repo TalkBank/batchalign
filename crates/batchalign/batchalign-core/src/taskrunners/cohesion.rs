@@ -49,7 +49,9 @@ impl TaskRunner for CohesionTaskRunner {
                 .try_into()?;
             let mut marks = Vec::new();
             let mut scores = Vec::new();
-            for (idx, row) in output.rows.into_iter().enumerate() {
+            let mut concepts = Vec::new();
+            for (idx, row) in output.rows.iter().enumerate() {
+                concepts.push(row.concepts.join(", "));
                 if lengths.get(idx) != Some(&row.markers.len()) {
                     return Err(BAError::Internal(format!(
                         "Cohesion marker count mismatch at utterance {idx}"
@@ -66,8 +68,10 @@ impl TaskRunner for CohesionTaskRunner {
                 };
                 marks.push(marked);
                 let mut fields = Vec::new();
-                for score in row.scores {
-                    if score.matched > score.total
+                for score in &row.scores {
+                    let synonym = matches!(score.category.as_str(), "noun_synonym" | "verb_synonym");
+                    if (synonym && (score.window != 2 || score.total != 1))
+                        || (!synonym && score.matched > score.total)
                         || !(2..=3).contains(&score.window)
                         || score.category.is_empty()
                         || !score
@@ -83,6 +87,14 @@ impl TaskRunner for CohesionTaskRunner {
                         let key = format!("w{}_{}", score.window, score.category);
                         let ratio = f64::from(score.matched) / f64::from(score.total);
                         fields.push(format!("{key}={ratio:.3} {key}_any=1"));
+                        if !score.matched_lemmas.is_empty() {
+                            fields.push(format!(
+                                "{key}_count={}/{} {key}_lemmas={}",
+                                score.matched,
+                                score.total,
+                                score.matched_lemmas.join(",")
+                            ));
+                        }
                     }
                 }
                 scores.push(fields.join(" "));
@@ -90,9 +102,10 @@ impl TaskRunner for CohesionTaskRunner {
             replace_tiers(
                 chat,
                 Task::Cohesion,
-                &[("xolp", &marks), ("xcoh", &scores)],
+                &[("xolp", &marks), ("xcoh", &scores), ("xcon", &concepts)],
                 &*sink,
             )?;
+            chat.cohesion_rows = output.rows;
         }
         sink.emit(ProgressEvent::stage_injected(
             chat.source_id(),

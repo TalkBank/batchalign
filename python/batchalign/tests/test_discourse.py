@@ -38,24 +38,58 @@ def test_stanza_mentions_preserve_positions_and_speakers(monkeypatch):
     assert second.annotations == [""] and second.source_id == "two"
 
 
-def test_taaco_local_windows_and_group_boundaries(monkeypatch):
+def test_taaco_local_windows_and_group_boundaries():
     from batchalign.backends.cohesion import taaco
+    from batchalign.backends.cohesion.lexicons import Lexicons
 
-    monkeypatch.setattr(taaco, "_synonyms", lambda lemma, pos: {"hound", "dog"} if lemma == "dog" else set())
-    lemmatizer = SimpleNamespace(lemmatize=lambda word, pos: {"dogs": "dog"}.get(word, word))
+    lexicons = Lexicons(set(), {"dog": ["hound", "dog"]}, {})
     sentences = [
-        [("dogs", "NNS"), ("dog", "NN")], [("the", "DT")],
-        [("hound", "NN"), ("dog", "NN"), ("it", "PRP")], [], [], [("dog", "NN")],
-        [("dogs", "NNS"), ("it", "PRP")],
+        [("dog", "NNS"), ("dog", "NN")], [("the", "DT")],
+        [("hound", "NN"), ("dog", "NN"), ("it", "PRP")], [], [("dog", "NN"), ("dog", "NN")],
+        [("a", "DT")], [("the", "DT")], [("dog", "NN")], [("dog", "NN")],
     ]
-    rows = taaco._overlap_rows([taaco._sentence_features(s, lemmatizer) for s in sentences])
-    assert [r.model_dump()["markers"] for r in rows] == [[0, 0], [None], [None, 0, None], [], [], [1], [1, None]]
-    scores = {(s.window, s.category): (s.matched, s.total) for s in rows[2].scores}
-    assert scores[2, "noun"] == (0, 2)
-    assert scores[3, "noun"] == (1, 2)
-    assert scores[3, "noun_synonym"] == (2, 2)
-    assert scores[3, "verb"] == (0, 0)
-    assert rows[0].scores == []
+    rows = taaco._overlap_rows([
+        taaco._sentence_features([SimpleNamespace(text=w, lemma=w, xpos=t) for w, t in sent], lexicons)
+        for sent in sentences
+    ], lexicons)
+    assert [r.model_dump()["markers"] for r in rows] == [
+        [0, 0], [None], [None, 0, None], [], [0, 0], [None], [None], [1], [1],
+    ]
+    assert rows[0].concepts == ["dog"]
+    assert rows[2].concepts == ["hound", "dog"]
+    scores = {(s.window, s.category): s for s in rows[0].scores}
+    assert (scores[2, "noun"].matched, scores[2, "noun"].total) == (0, 1)
+    assert (scores[3, "noun"].matched, scores[3, "noun"].total) == (1, 1)
+    assert scores[3, "noun"].matched_lemmas == ["dog"]
+    assert (3, "noun_synonym") not in scores
+    assert scores[3, "verb"].total == 0
+    # Two distinct source lemmas match each of the two following dog tokens.
+    syn = next(s for s in rows[2].scores if s.category == "noun_synonym")
+    assert (syn.matched, syn.total, syn.matched_lemmas) == (4, 1, ["dog", "hound"])
+    assert rows[3].scores == rows[-1].scores == []
+    assert {s.window for s in rows[-2].scores} == {2}
+
+
+def test_taaco_pos_categories():
+    from batchalign.backends.cohesion.lexicons import Lexicons
+    from batchalign.backends.cohesion.taaco import _sentence_features
+
+    def word(text, tag, upos="", dep=""):
+        return SimpleNamespace(text=text, lemma=text, xpos=tag, upos=upos, deprel=dep)
+
+    words = [
+        word("This", "DT", dep="det"), word("dog", "NN"), word("be", "VBZ", "AUX"),
+        word("not", "RB"), word("run", "VBG", "VERB"), word("quickly", "RB"),
+        word("who", "WP"), word("it", "PRP"), word("that", "DT"), word(".", "."),
+    ]
+    features, args = _sentence_features(words, Lexicons({"quick"}, {}, {}))
+    assert features["content"] == ["dog", "run", "quickly"]
+    assert features["function"] == ["this", "be", "not", "who", "it", "that"]
+    assert features["adverb"] == ["not", "quickly"]
+    assert features["pronoun"] == ["it", "that"]
+    assert features["argument"] == ["dog", "it"]
+    assert features["verb"] == ["run"]
+    assert "." not in features["all"] and len(args) == len(words)
 
 
 @pytest.mark.parametrize("task", ["coref", "cohesion"])
@@ -114,18 +148,30 @@ def test_cohesion_summary_includes_zero_windows(tmp_path):
     import csv
     from batchalign.cli.cohesion import write_summary
 
+    def row(concepts, matches):
+        return dict(markers=[None] * len(concepts), concepts=concepts, scores=[
+            dict(window=2, category="noun", matched=len(matches), total=len(concepts),
+                 matched_lemmas=matches),
+        ] if matches is not None else [])
+
     chat = tmp_path / "example.cha"
-    chat.write_text("*A:\tdog .\n*B:\tdog cat .\n%xcoh:\tw2_noun=0.500\n"
-                    "\tw2_noun_any=1\n*A:\tfish .\n")
-    write_summary(chat)
+    write_summary(chat, [
+        row(["dog", "cat", "fox"], ["dog"]), row(["dog"], []), row(["fish"], None),
+    ])
     with chat.with_suffix(".cohesion.csv").open() as summary:
-        rows = list(csv.reader(summary))
-    assert ["2", "noun", "2", "0.25", "0.5"] in rows
-    assert ["3", "noun", "1", "0.0", "0.0"] in rows
+        rows = {(r["window"], r["category"]): r for r in csv.DictReader(summary)}
+    noun = rows["2", "noun"]
+    assert float(noun["overlap"]) == 1 / 4
+    assert float(noun["overlap_div_seg"]) == float(noun["fraction_with_match"]) == 1 / 2
+    assert float(noun["mean_overlap"]) == 1 / 6
+    assert noun["matched_lemmas"] == "dog"
+    assert rows["2", "content"]["concepts"] == "dog, cat, fox, fish"
+    assert ("3", "noun_synonym") not in rows
+    assert float(rows["3", "verb"]["overlap"]) == 0
 
 
 @pytest.mark.parametrize("args", [
-    ["cohesion"], ["coref", "--engine", "taaco"], ["cohesion", "--csv"], ["coref"],
+    ["cohesion"], ["cohesion", "--csv"], ["coref"], ["coref", "--engine", "ud"],
 ])
 @pytest.mark.parametrize("in_place", [False, True])
 def test_cli_summary_follows_chat_output(tmp_path, monkeypatch, args, in_place):
@@ -165,9 +211,22 @@ def test_cli_summary_follows_chat_output(tmp_path, monkeypatch, args, in_place):
     assert result.exit_code == 0, result.output
     assert (output / source.name).exists()
     summary = output / "sample.cohesion.csv"
-    if args == ["coref"]:
+    if args[0] == "coref":
         assert not summary.exists()
     else:
         assert "2,noun,1,1.0,1.0" in summary.read_text()
     if not in_place:
         assert not source.with_suffix(".cohesion.csv").exists()
+
+
+def test_coref_rejects_taaco():
+    from batchalign.cli import app
+    from typer.testing import CliRunner
+
+    runner = CliRunner()
+    help_result = runner.invoke(app, ["coref", "--help"])
+    assert help_result.exit_code == 0
+    assert "taaco" not in help_result.output.lower()
+    result = runner.invoke(app, ["coref", "--engine", "taaco"])
+    assert result.exit_code == 2
+    assert "taaco" in result.output.lower()

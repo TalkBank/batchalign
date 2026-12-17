@@ -11,7 +11,7 @@ use crate::proto::ai::{AiInput, AiOutput};
 use crate::proto::asr::{AsrInput, AsrOutput};
 use crate::proto::compare::{CompareInput, CompareOutput};
 use crate::proto::convert::{ConvertInput, MediaOutput};
-use crate::proto::cohesion::{CohesionInput, CohesionOutput};
+use crate::proto::cohesion::{CohesionInput, CohesionOutput, CohesionRow};
 use crate::proto::coref::{CorefInput, CorefOutput};
 use crate::proto::fa::{FaInput, FaOutput};
 use crate::proto::morphosyntax::{MorphosyntaxInput, MorphosyntaxOutput};
@@ -308,6 +308,8 @@ pub struct Chat<S = Validated> {
     /// downstream stages (FA, speaker) can decode PCM without re-parsing
     /// `@Media` headers.
     media: Option<MediaInput>,
+    /// Exact counts for the CSV sidecar, independent of CHAT display precision.
+    pub(crate) cohesion_rows: Vec<CohesionRow>,
     _state: PhantomData<S>,
 }
 
@@ -347,6 +349,7 @@ impl Chat<Validated> {
             ast: validated,
             source_id,
             media: None,
+            cohesion_rows: Vec::new(),
             _state: PhantomData,
         })
     }
@@ -358,6 +361,7 @@ impl Chat<Validated> {
             ast,
             source_id,
             media: None,
+            cohesion_rows: Vec::new(),
             _state: PhantomData,
         }
     }
@@ -372,6 +376,10 @@ impl Chat<Validated> {
     /// The audio source originally associated with this CHAT, if any.
     pub fn media(&self) -> Option<&MediaInput> {
         self.media.as_ref()
+    }
+
+    pub fn cohesion_rows(&self) -> &[CohesionRow] {
+        &self.cohesion_rows
     }
 
     /// Borrow the underlying validated AST.

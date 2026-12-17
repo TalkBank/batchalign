@@ -43,6 +43,7 @@ from ._options import CLIOptions, cli_options
 # duplicated from the subcommand modules' docstrings so the top-level
 # `--help` panel can render without loading them. Keep in sync.
 _LAZY_SUBCOMMANDS: dict[str, tuple[str, str]] = {
+    "gemaps": ("batchalign.cli.gemaps", "Extract eGeMAPS features for a timed CHAT speaker tier."),
     "avqi": ("batchalign.cli.avqi", "Measure voice quality from paired speech and vowel recordings."),
     "transcribe": (
         "batchalign.cli.transcribe",
@@ -179,6 +180,7 @@ class LazyTyperGroup(TyperGroup):
 app = typer.Typer(
     name="batchalign",
     cls=LazyTyperGroup,
+    context_settings={"token_normalize_func": str.casefold},
     no_args_is_help=True,
     add_completion=False,
     help="Batchalign: TalkBank CHAT processing pipeline.",

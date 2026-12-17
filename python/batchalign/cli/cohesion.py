@@ -6,38 +6,46 @@ from pathlib import Path
 
 import typer
 
-from .coref import ChatPaths, CorefEngine, CsvSummary, InputList, Output, _run
+from ._discourse import ChatPaths, InputList, Output, run_analysis
 
 
-def write_summary(target: Path) -> None:
-    """Average the emitted scores over all complete windows, including zeros."""
-    from batchalign.backends.cohesion.taaco import _CATEGORIES
+def write_summary(target: Path, rows: list[dict]) -> None:
+    """Pool exact counts, including denominators for matches omitted from CHAT."""
+    from batchalign.backends.cohesion.taaco import _CATEGORIES, _SYNONYMS
 
-    totals: dict[str, float] = defaultdict(float)
+    groups: dict[tuple[int, str], list[dict]] = defaultdict(list)
+    concepts: dict[str, None] = {}
     utterances = 0
-    in_scores = False
-    with target.open(encoding="utf-8") as chat:
-        for line in chat:
-            if line.startswith("*"):
-                utterances += 1
-            if not line.startswith("\t"):
-                in_scores = line.startswith("%xcoh:")
-            if in_scores:
-                for field in line.removeprefix("%xcoh:").split():
-                    key, _, value = field.partition("=")
-                    totals[key] += float(value)
+    for row in rows:
+        if row["markers"]:
+            utterances += 1
+        concepts.update(dict.fromkeys(row["concepts"]))
+        for score in row["scores"]:
+            groups[score["window"], score["category"]].append(score)
 
     with target.with_suffix(".cohesion.csv").open("w", newline="", encoding="utf-8") as output:
         writer = csv.writer(output)
-        writer.writerow(["window", "category", "windows", "mean_overlap", "fraction_with_match"])
+        writer.writerow([
+            "window", "category", "windows", "mean_overlap", "fraction_with_match",
+            "overlap", "overlap_div_seg", "matched", "total", "matched_lemmas", "concepts",
+        ])
         for width in (2, 3):
             count = max(0, utterances - width + 1)
-            for category in _CATEGORIES:
-                key = f"w{width}_{category}"
+            for category in _CATEGORIES + (_SYNONYMS if width == 2 else ()):
+                scores = groups[width, category]
+                matched = sum(s["matched"] for s in scores)
+                total = sum(s["total"] for s in scores)
+                hits = sum(s["matched"] > 0 for s in scores)
+                ratios = sum(s["matched"] / s["total"] for s in scores if s["total"])
+                lemmas = sorted({word for s in scores for word in s["matched_lemmas"]})
                 writer.writerow([
                     width, category, count,
-                    totals[key] / count if count else "",
-                    totals[key + "_any"] / count if count else "",
+                    ratios / count if count else 0.0,
+                    hits / count if count else 0.0,
+                    matched / total if total else 0.0,
+                    matched / count if count else 0.0,
+                    matched, total, ", ".join(lemmas),
+                    ", ".join(concepts) if category == "content" else "",
                 ])
 
 
@@ -48,7 +56,16 @@ def register(app: typer.Typer) -> None:
         paths: ChatPaths = None,
         input_list: InputList = None,
         out: Output = None,
-        csv_summary: CsvSummary = False,
+        # Compatibility with 0.10.15. Cohesion always writes a CSV.
+        csv_summary: bool = typer.Option(False, "--csv", hidden=True),
     ) -> None:
         """Measure local lexical overlap with TAACO and write a CSV beside each CHAT file."""
-        _run(ctx, paths, input_list, out, CorefEngine.taaco, csv_summary)
+        import batchalign as ba
+
+        run_analysis(
+            ctx, paths, input_list, out, command="cohesion", engine="taaco",
+            make_pipeline=lambda workers: ba.recipes.cohesion(
+                cohesion_backend=ba.TaacoBackend(), workers=workers,
+            ),
+            summary=write_summary,
+        )

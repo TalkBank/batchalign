@@ -228,6 +228,10 @@ asteroid-filterbanks==0.4.0 \
     --hash=sha256:415f89d1dcf2b13b35f03f7a9370968ac4e6fa6800633c522dac992b283409b9 \
     --hash=sha256:4932ac8b6acc6e08fb87cbe8ece84215b5a74eee284fe83acf3540a72a02eaf5
     # via pyannote-audio
+asttokens==3.0.2 \
+    --hash=sha256:3ecdbd8f2cc195f53ccada3a613538bb5f9ef6f6869129f13e03c30a677b8fe2 \
+    --hash=sha256:9da13157f5b28becde0bd374fc677dcd3c290614264eff096f167c469cd9f933
+    # via audobject
 asyncer==0.0.8 \
     --hash=sha256:5920d48fc99c8f8f0f1576e1882f5022885589c5fcbc46ce4224ec3e53776eeb \
     --hash=sha256:a589d980f57e20efb07ed91d0dbe67f1d2fd343e7142c66d3a099f05c620739c
@@ -239,6 +243,28 @@ attrs==26.1.0 \
     #   aiohttp
     #   jsonschema
     #   referencing
+audeer==2.7.0 \
+    --hash=sha256:0638b913540aab3e871f3880548cb433bf828369be539f4e1d651a46929b2142 \
+    --hash=sha256:31a93775766d75902d2495bea8528599521618940811b3b9a742734629126dbb
+    # via
+    #   audformat
+    #   audinterface
+    #   audiofile
+    #   audobject
+audformat==1.4.4 \
+    --hash=sha256:8892b4dccfa0e94c446192256bf51bc3ea8979af1bb53b6c4bc330fa5386b647 \
+    --hash=sha256:bad21e74f66aed1b88876f31a383f2e3faba416945bd4d6e4453ad6893b8a19d
+    # via audinterface
+audinterface==1.4.0 \
+    --hash=sha256:eb8fa27249c1478dc488e89654e7d1c239dbd7a7f3aec216cdaf7fc2eb630783 \
+    --hash=sha256:ed4e4583cf2a3ed789a01d00f772f9e7b333b8489f2f8002b29737790aa346ac
+    # via opensmile
+audiofile==1.6.1 \
+    --hash=sha256:6d941d216c16e3ead2fe3b80d8b7e349f0f11f2b727ed5acd0123831edd46b41 \
+    --hash=sha256:8c50e5afa49b50c4f6101cb7c74c8016c7ae691c2de214b22b84f0d5f8b2cb76
+    # via
+    #   audformat
+    #   audinterface
 audioop-lts==0.2.2 ; python_full_version >= '3.13' \
     --hash=sha256:0337d658f9b81f4cd0fdb1f47635070cc084871a3d4646d9de74fdf4e7c3d24a \
     --hash=sha256:03f061a1915538fd96272bac9551841859dbb2e3bf73ebe4a23ef043766f5449 \
@@ -297,6 +323,25 @@ audioread==3.1.0 \
     --hash=sha256:1c4ab2f2972764c896a8ac61ac53e261c8d29f0c6ccd652f84e18f08a4cab190 \
     --hash=sha256:b30d1df6c5d3de5dcef0fb0e256f6ea17bdcf5f979408df0297d8a408e2971b4
     # via librosa
+audmath==1.4.5 \
+    --hash=sha256:71f31217afa54ab7090ee7ffb99b4ce2079f13ef93619a982e1f1a67101c5d7e \
+    --hash=sha256:a196ccc4bb3599b3b7761d7fbfddf6f783f35a735f3ea063a36fea597631ce1d
+    # via
+    #   audinterface
+    #   audiofile
+audobject==0.7.13 \
+    --hash=sha256:4debf544834f68b52c7bafec613ba95db54aa87e3245ba3bc68ffbec39be1535 \
+    --hash=sha256:c6ed7d658df279f8c29e234e0b8674e8f40c3cfb21d5b90a16ced8e5dac1284b
+    # via opensmile
+audresample==1.3.6 \
+    --hash=sha256:064d1aaf7c816fb8282d10a90350dd539da20b4f22ce6a2abdaca10472e17e1b \
+    --hash=sha256:18b5140b64279b6e2181c4c32fdf7a304c9a3e9d9dec1f25995173a7006a01e4 \
+    --hash=sha256:6e455c3c2e291dfc8e83ccfd3eaf2a69cc8c25c6c404c735591917135081dac3 \
+    --hash=sha256:a300469b49da306f43abfe291de85a540de54d9a0c61d240ab7667cabe408875 \
+    --hash=sha256:c26d14c3dffaf7c2939c8bfd8a5b5b913991d8d1d9e4854430cf7826c6e980f2 \
+    --hash=sha256:d5e987f3a54297351c27fd530fed6ce90fd3dfec24ff9ae690f286bc160b7126 \
+    --hash=sha256:fcdd1829503a7c83e2c6040983202a818b69f6a1aacafc5300a48eb533dee249
+    # via audinterface
 av==17.0.1 \
     --hash=sha256:09b1f1601cc4a4d9e616d197b345c363ba6abfe567cb3d6b18e45516126692b6 \
     --hash=sha256:1229e879f4b6431bc00f69d7f8891fe9a683b0a6e0e009e6c98eb7e449f0383d \
@@ -718,7 +763,7 @@ colorama==0.4.6 \
     #   tqdm
     #   udapi
     #   uvicorn
-coloredlogs==15.0.1 ; sys_platform == 'darwin' \
+coloredlogs==15.0.1 \
     --hash=sha256:612ee75c546f53e92e70049c9dbfcc18c935a2b9a53b66085ce9ef6a6e5c0934 \
     --hash=sha256:7c991aa71a4577af2f82600d8f8f3a89f936baeaf9b50a9c197da014e5bf16b0
     # via onnxruntime
@@ -1103,7 +1148,6 @@ editdistance==0.8.1 \
     # via
     #   funasr
     #   panphon
-    #   praat-parselmouth
 einops==0.8.2 \
     --hash=sha256:54058201ac7087911181bfec4af6091bb59380360f069276601256a76af08193 \
     --hash=sha256:609da665570e5e265e27283aab09e7f279ade90c4f01bcfca111f3d3e13f2827
@@ -1674,7 +1718,7 @@ huggingface-hub==0.36.2 \
     #   tokenizers
     #   transformers
     #   wtpsplit
-humanfriendly==10.0 ; sys_platform == 'darwin' \
+humanfriendly==10.0 \
     --hash=sha256:1697e1a8a8f550fd43c2865cd84542fc175a61dcb779b6fee18cf6b6ccba1477 \
     --hash=sha256:6b0b831ce8f15f7300721aa49829fc4e83921a9a301cc7f606be6686a2288ddc
     # via coloredlogs
@@ -1712,6 +1756,14 @@ iniconfig==2.3.0 \
     --hash=sha256:c76315c77db068650d49c5b56314774a7804df16fee4402c1f19d6d15d8c4730 \
     --hash=sha256:f631c04d2c48c52b84d0d0549c99ff3859c98df65b3101406327ecc7d53fbf12
     # via pytest
+iso3166==3.0.0 \
+    --hash=sha256:990b1e6a433ffd89d67da8ca16f40a2af107aba1660b255a38dbd36ad221090b \
+    --hash=sha256:e567b55d169211d4d499c73307350da15df5d38248e60bae559609570c42ef55
+    # via audformat
+iso639-lang==2.6.3 \
+    --hash=sha256:078ddb7cd0182dcc04367691acc8022ddf7158b6cb09f08f798af823fa864265 \
+    --hash=sha256:a6c2fb9f739dca180dc7f48b098880f303bcce2cdf93a4ca3152ed8bbbb94fbb
+    # via audformat
 isort==8.0.1 \
     --hash=sha256:171ac4ff559cdc060bcfff550bc8404a486fee0caab245679c2abe7cb253c78d \
     --hash=sha256:28b89bc70f751b559aeca209e6120393d43fbe2490de0559662be7a9787e3d75
@@ -2878,6 +2930,9 @@ numpy==1.26.4 \
     #   batchalign (python/pyproject.toml)
     #   accelerate
     #   asteroid-filterbanks
+    #   audiofile
+    #   audmath
+    #   audresample
     #   contourpy
     #   dspy
     #   dynet38
@@ -2998,7 +3053,7 @@ omegaconf==2.3.0 \
     # via
     #   hydra-core
     #   pyannote-audio
-onnxruntime==1.23.2 ; sys_platform == 'darwin' \
+onnxruntime==1.23.2 \
     --hash=sha256:0be6a37a45e6719db5120e9986fcd30ea205ac8103fd1fb74b6c33348327a0cc \
     --hash=sha256:0f9b4ae77f8e3c9bee50c27bc1beede83f786fe1d52e99ac85aa8d65a01e9b77 \
     --hash=sha256:162f4ca894ec3de1a6fd53589e511e06ecdc3ff646849b62a9da7489dee9ce95 \
@@ -3021,32 +3076,6 @@ onnxruntime==1.23.2 ; sys_platform == 'darwin' \
     --hash=sha256:bbfd2fca76c855317568c1b36a885ddea2272c13cb0e395002c402f2360429a6 \
     --hash=sha256:da44b99206e77734c5819aa2142c69e64f3b46edc3bd314f6a45a932defc0b3e \
     --hash=sha256:e2b9233c4947907fd1818d0e581c049c41ccc39b2856cc942ff6d26317cee145
-    # via batchalign (python/pyproject.toml)
-onnxruntime==1.26.0 ; sys_platform != 'darwin' \
-    --hash=sha256:01498e80ba8988428d08c2d51b1338f89e3de2a93e6ffe555f79c68f26a5c06b \
-    --hash=sha256:05b028781b322ad74b57ce5b50aa5280bb1fe96ceec334628ade681e0b24c1ac \
-    --hash=sha256:11a8df4dcfe9ad5ff0bd71a7571dbed019fabc7594676c89fe8b86ea029c246f \
-    --hash=sha256:31d71a53490e46910877d0902b5ad99c69a5955e5c7ea6c82863519410e1ba7c \
-    --hash=sha256:33a791f31432a3af1a96db5e54818b37aba5e5eefc2e6af5794c10a9118a9993 \
-    --hash=sha256:35c7c7b0ac2e02001d28fab6c9fc24e9abc5e6faa35e6e19c63cecf1406ba89f \
-    --hash=sha256:4eefd386a45202aefb7a5132b94f32df9d506c9edcc7faf2fc60d65183f4b183 \
-    --hash=sha256:54a8053410fd31fd66469bd754fcfe8a4df9f7eb44756b4b5479bf50c842d948 \
-    --hash=sha256:5e016edc15d3c19f36807e1c6b10be5b27807688c32720f91b5ae480a95215d0 \
-    --hash=sha256:61bec80655efa460591c2bc655392d57d2650ce85533a6b9b3b7a790d7ea7916 \
-    --hash=sha256:7ead61450d8405167c87dd3a31d8da1d576b490a57dab1aa8b82a7da6825f5aa \
-    --hash=sha256:91f2bb870a4b9224eba0a6728c1fa7a9e552b8e59e1083c51fbbc3d013f2b5c0 \
-    --hash=sha256:9b6dd70599005bd1bf29779f04a91978b92b5e719c11a20068a8f8e535f725b6 \
-    --hash=sha256:a26374dc7fbcaae593601086b242120e13f2310558df0991da6dd8b8fac00414 \
-    --hash=sha256:a6677545ff451e3539a02746d2f207d8c5baa4a0a818886bb9d6a6eb9511ee89 \
-    --hash=sha256:bdbed8cf3b672b66acb032f33a253bc27f42bce6ece48ae3fab4fa483a5e96e0 \
-    --hash=sha256:c07af6fc6d5557835f2b6ee7a96d8b3235d0c57a8e230efdedaee106a8a3cbc6 \
-    --hash=sha256:ccce19c5f771b8268902f77d9fed9e88f9499465d6780808faa6611a789d33f0 \
-    --hash=sha256:cd920e45b730e4a87833e2910d8ca375aaca9da6ccc09e24bce463b3356d637f \
-    --hash=sha256:d7b6d258fb78fdfcf049795bcfaa74dcb90ae7baa277afd21e6fd28b83f2c496 \
-    --hash=sha256:e6456718125fd777c673f3b78d4a9ab58d6adea641e9afae85ee6444f0e0e9a9 \
-    --hash=sha256:e90c00732c4553618103149d93f688e8c3063017938f8983e21a71d9f3b6d22e \
-    --hash=sha256:ee1109ef4ef27cad90e823399e61e03b3c6c7bfe0fb820b4baf3678c15be8b3c \
-    --hash=sha256:f5fc48a91a046a6a5c9b147f83fb41d65d24d24923373b222cdd248f0f4f4aac
     # via batchalign (python/pyproject.toml)
 openai==2.44.0 \
     --hash=sha256:0a2a3ab2e29aeda368700f662ff9ba0f9df17ba4c54577a64e08b8115a3cc0ad \
@@ -3089,6 +3118,15 @@ openfile==0.0.7 \
     --hash=sha256:d21b69dba1306c9dd397a44fd8f4fa8a83812f1d935c409085e8a25c411d16ec \
     --hash=sha256:ea4e8f19112049f578ec161b12f70c1113144988c0a488ab173a138b50f37479
     # via mosestokenizer
+opensmile==2.6.0 \
+    --hash=sha256:03d2faae9f3a7a9a7d8ababfe32e290454b1dce3dc5179de38c0be29a27465b5 \
+    --hash=sha256:4377d53cc678c119015b7771df00d88a835d9fec946982efc23717b54cf5320d \
+    --hash=sha256:572843aa36d0ab61efc5516bec0eec3bb11b66f22050a34014dd7c996c4c112e \
+    --hash=sha256:717ae9ad8c042ec000546b590a20a4a6c50b946d3c339936e10720dc57bcaa6f \
+    --hash=sha256:98b2dd93075a1966c53d04cddadf1b9290b0933e35af176a8466998704341e15 \
+    --hash=sha256:faf81435f169d378136337e66bfbe5537a71feeae2f9ea16bcb90e1e91350ca6 \
+    --hash=sha256:fd17585ad147879dac3da640fcaac46dc38aa42db4364d8025ff40bf55edf9aa
+    # via batchalign (python/pyproject.toml)
 optuna==4.8.0 \
     --hash=sha256:6f7043e9f8ecb5e607af86a7eb00fb5ec2be26c3b08c201209a73d36aff37a38 \
     --hash=sha256:c57a7682679c36bfc9bca0da430698179e513874074b71bebedb0334964ab930
@@ -3175,11 +3213,18 @@ orjson==3.11.9 \
 oss2==2.19.1 \
     --hash=sha256:a8ab9ee7eb99e88a7e1382edc6ea641d219d585a7e074e3776e9dec9473e59c1
     # via funasr
+oyaml==1.0 \
+    --hash=sha256:3a378747b7fb2425533d1ce41962d6921cda075d46bb480a158d45242d156323 \
+    --hash=sha256:ed8fc096811f4763e1907dce29c35895d6d5936c4d0400fe843a91133d4744ed
+    # via
+    #   audformat
+    #   audobject
 packaging==26.2 \
     --hash=sha256:5fc45236b9446107ff2415ce77c807cee2862cb6fac22b8a73826d0693b0980e \
     --hash=sha256:ff452ff5a3e828ce110190feff1178bb1f2ea2281fa2075aadb987c2fb221661
     # via
     #   accelerate
+    #   audobject
     #   black
     #   build
     #   gradio
@@ -3264,9 +3309,9 @@ pandas==2.3.3 \
     --hash=sha256:f086f6fe114e19d92014a1966f43a3e62285109afe874f067f5abbdcbb10e59c \
     --hash=sha256:f8bfc0e12dc78f777f323f55c58649591b2cd0c43534e8355c51d3fede5f4dee
     # via
+    #   audformat
     #   gradio
     #   panphon
-    #   praat-parselmouth
     #   pyannote-database
     #   pyannote-metrics
     #   wtpsplit
@@ -3781,7 +3826,9 @@ pyarrow==20.0.0 \
     --hash=sha256:f2d67ac28f57a362f1a2c1e6fa98bfe2f03230f7e15927aecd067433b1e70ce8 \
     --hash=sha256:f3b117b922af5e4c6b9a9115825726cac7d8b1421c37c2b5e24fbacc8930612c \
     --hash=sha256:febc4a913592573c8d5805091a6c2b5064c8bd6e002131f01061797d91c783c1
-    # via batchalign (python/pyproject.toml)
+    # via
+    #   batchalign (python/pyproject.toml)
+    #   audformat
 pyasn1==0.6.4 \
     --hash=sha256:9c447d8431c947fe4c8febc4ed9e760bc29011a5b01e5c74b67025bd9fb8ce81 \
     --hash=sha256:deda9277cfd454080ec40b207fb6df82206a3a2688735233cdcd8d3d565f088b
@@ -4036,6 +4083,10 @@ pyproject-hooks==1.2.0 \
     --hash=sha256:1e859bd5c40fae9448642dd871adf459e5e2084186e8d2c2a79a824c970da1f8 \
     --hash=sha256:9e5c6bfa8dcc30091c74b0cf803c81fdd29d94f01992a7707bc97babb1141913
     # via build
+pyreadline3==3.5.6 ; sys_platform == 'win32' \
+    --hash=sha256:61e53218b99656091ddb077df9e71f25850e72e030b6183b39c9b7e6e4f4a9bf \
+    --hash=sha256:8449b734232e42a5dcd74048e39b60db2839a4c38cf3ae2bf7707d58b5389c0d
+    # via humanfriendly
 pytest==9.0.3 \
     --hash=sha256:2c5efc453d45394fdd706ade797c0a81091eccd1d6e4bccfcd476e2b8e0ab5d9 \
     --hash=sha256:b86ada508af81d19edeb213c681b1d48246c1a91d304c6c81a427674c17eb91c
@@ -4256,6 +4307,7 @@ pyyaml==6.0.3 \
     # via
     #   batchalign (python/pyproject.toml)
     #   accelerate
+    #   audformat
     #   datamodel-code-generator
     #   funasr
     #   gradio
@@ -4264,9 +4316,9 @@ pyyaml==6.0.3 \
     #   lightning
     #   omegaconf
     #   optuna
+    #   oyaml
     #   panphon
     #   peft
-    #   praat-parselmouth
     #   pyannote-database
     #   pyannote-pipeline
     #   pytorch-lightning
@@ -4406,7 +4458,6 @@ regex==2026.5.9 \
     #   epitran
     #   nltk
     #   panphon
-    #   praat-parselmouth
     #   tiktoken
     #   transformers
     #   udtools
@@ -4914,7 +4965,6 @@ setuptools==81.0.0 \
     #   batchalign (python/pyproject.toml)
     #   modelscope
     #   panphon
-    #   praat-parselmouth
     #   torch
     #   triton
 shellingham==1.5.4 \
@@ -4956,6 +5006,7 @@ soundfile==0.13.1 \
     --hash=sha256:c734564fab7c5ddf8e9be5bf70bab68042cd17e9c214c06e365e20d64f9a69d5
     # via
     #   batchalign (python/pyproject.toml)
+    #   audiofile
     #   funasr
     #   librosa
     #   pyannote-audio
@@ -5437,6 +5488,7 @@ tqdm==4.67.3 \
     --hash=sha256:ee1e4c0e59148062281c49d80b25b67771a127c85fc9676d3be5f243206826bf
     # via
     #   batchalign (python/pyproject.toml)
+    #   audeer
     #   dspy
     #   funasr
     #   huggingface-hub

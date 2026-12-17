@@ -1,6 +1,7 @@
 # CLI reference
 
-The installed command is `batchalign`.
+The installed command is `batchalign`. Command and option names are case-insensitive.
+File paths retain their original case.
 Options below are checked against `python/batchalign/cli/` for version 0.10.1.
 Run `batchalign COMMAND --help` for the help shipped with your installation.
 
@@ -66,6 +67,7 @@ beside transcripts. Transcript headers and output locations are preserved.
 | [`cohesion`](commands/coref.md) | Measure local English lexical overlap with TAACO |
 | `transcribe` | Recording to CHAT transcript |
 | `align` | Forced alignment of CHAT against audio |
+| [`gemaps`](#gemaps) | Export 88 eGeMAPSv02 features per timed utterance for a CHAT speaker |
 | `avqi` | Measure paired sustained-vowel and continuous-speech audio; write `avqi.csv` |
 | `phonetic` | Add a `%pho` tier with IPA for how main-line words were pronounced |
 | `morphotag` | Add `%mor` and `%gra` |
@@ -163,6 +165,34 @@ Accepts the shared input selection and `-o/--out` options above.
 |---|---|---|
 | `--engine` | pyannote-ai | Choices: `pyannote-ai`, `pyannote`. Diarization engine: pyannote-ai (cloud) or pyannote (local). |
 | `--num-speakers`, `-n` | 0 | Expected speaker count; zero auto-detects. |
+
+## gemaps
+
+Install `batchalign[gemaps]` for the [openSMILE Python package](https://audeering.github.io/opensmile-python/).
+Use a speaker code and a CHAT file or directory. The speaker code is
+case-insensitive. Use `PAR` or quote the CHAT form `'*PAR:'`.
+
+```bash
+batchalign GeMaps PAR Interview.cha
+batchalign gemaps par interviews/ --media recordings/ -o participants.csv
+```
+
+The first command writes `Interview.PAR.egemaps.csv` beside the transcript.
+A directory input produces one combined CSV. Use `-o` for a CSV filename
+or an output directory. A successful run replaces the destination CSV.
+Media lookup uses the `@Media` name, then the transcript stem. A separate
+`--media` directory should mirror the transcript directory structure.
+
+Each row contains the relative transcript path, speaker code, one-based
+utterance number in the full transcript, start and end in milliseconds, text,
+and the 88 eGeMAPSv02 functionals with openSMILE's original column names.
+Audio is mixed to mono and each interval is analyzed at 16 kHz. Overlapping
+speakers remain audible. Very short intervals can yield NaN values.
+
+Every transcript must contain the requested speaker and every selected
+utterance must have a main-tier timing bullet. Word timings alone are
+insufficient. For missing timing, run `batchalign align Interview.cha` first.
+If validation fails, the command exits without publishing a partial CSV.
 
 ## avqi
 

@@ -24,7 +24,11 @@ pub struct CohesionScore {
     pub window: u8,
     pub category: String,
     pub matched: u32,
+    /// Distinct source lemmas, or one segment for synonym counts.
     pub total: u32,
+    /// Distinct source lemmas contributing to the numerator.
+    #[serde(default)]
+    pub matched_lemmas: Vec<String>,
 }
 
 #[derive(Clone, Debug, Serialize, Deserialize, JsonSchema)]
@@ -32,6 +36,9 @@ pub struct CohesionRow {
     /// Local lexical overlap group per input word. A null slot has no match.
     pub markers: Vec<Option<u32>>,
     pub scores: Vec<CohesionScore>,
+    /// Content lemmas, including those with no overlap.
+    #[serde(default)]
+    pub concepts: Vec<String>,
 }
 
 #[derive(Clone, Debug, Serialize, Deserialize, JsonSchema)]
