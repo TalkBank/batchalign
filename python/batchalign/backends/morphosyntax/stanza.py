@@ -481,6 +481,8 @@ class StanzaBackend(Morphosyntax):
         # Header-driven backends can encounter Japanese on any call.
         if self._pinned_langs is None or "ja" in self._pinned_langs:
             suffix += ":ja-spoken1"
+        if self._pinned_langs is None or "kk" in self._pinned_langs:
+            suffix += ":kk-mor1"
         return f"stanza:{version}:{retok}:native-mwt10{suffix}"
 
     @property

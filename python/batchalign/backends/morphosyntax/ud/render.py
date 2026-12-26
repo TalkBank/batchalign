@@ -1126,7 +1126,10 @@ def handler__VERB(word: Any, lang: str | None = None) -> tuple[str, str, list[st
         mood,
         tense,
         polarity,
+        feats.get("Voice", "") if lang == "kk" else "",
+        feats.get("Evident", "") if lang == "kk" else "",
         polite,
+        feats.get("Case", "") if lang == "kk" else "",
         biyan,
         existential,
         number[:1] + person,
@@ -1349,6 +1352,11 @@ def parse_sentence(
             actual_indicies.append(root)
             continue
         unit = handle(word, lang)
+        if lang == "kk" and unit is not None and word.upos in {"VERB", "AUX", "NOUN"}:
+            from .kk import correct
+
+            following = normalized_words[indx + 1].text if indx + 1 < len(normalized_words) else ""
+            unit = correct(word.text, following, unit, parse_feats(word))
         text = getattr(word, "text", "")
         if text.strip() == "0":
             # Zero/omitted word — BA2 prefixes "0" onto the following word.

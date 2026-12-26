@@ -153,6 +153,85 @@ def test_kazakh_model_features_reach_mor():
     )
 
 
+_KK_PRESENT = "VerbForm=Fin|Aspect=Hab|Mood=Ind|Tense=Pres|Number=Sing|Person=1"
+_KK_INF = "VerbForm=Inf|Aspect=Perf"
+_KK_PART = "VerbForm=Part|Tense=Past"
+_KK_GER = "VerbForm=Ger|Tense=Past"
+
+
+@pytest.mark.parametrize(
+    "surface, lemma, pos, feats, expected",
+    [
+        ("Алып", "ал", "VERB", _KK_INF, "verb|ал-Conv"),
+        ("бо(лы)п", "бол", "AUX", _KK_INF, "aux|бол-Conv"),
+        ("тауып", "тап", "VERB", _KK_INF, "verb|тап-Conv"),
+        ("жеп", "же", "VERB", _KK_INF, "verb|же-Conv"),
+        ("қалдырып", "қалдыр", "VERB", _KK_INF, "verb|қалдыр-Conv"),
+        ("әріп", "әрі", "VERB", _KK_INF, "verb|әрі-Inf-Perf-S"),
+        ("бүйтіп", "бүйт", "VERB", _KK_INF, "verb|бүйт-Inf-Perf-S"),
+        ("сөйтіп", "сөйт", "VERB", _KK_INF, "verb|сөйт-Inf-Perf-S"),
+        ("алып", "ал", "VERB", "VerbForm=Inf", "verb|ал-Inf-S"),
+        ("айта", "айт", "NOUN", "Case=Nom", "noun|айт-Nom"),
+        ("Білмейм(ін)", "Білмей", "VERB", _KK_PRESENT, "verb|біл-Fin-Ind-Pres-Neg-S1"),
+        ("келмейсің", "кел", "VERB", _KK_PRESENT, "verb|кел-Fin-Ind-Pres-Neg-S2"),
+        ("бармаймыз", "бар", "VERB", _KK_PRESENT, "verb|бар-Fin-Ind-Pres-Neg-P1"),
+        ("кетпейсіңдер", "кетпей", "VERB", _KK_PRESENT, "verb|кет-Fin-Ind-Pres-Neg-P2"),
+        ("ұрыспайды", "ұрыспа", "VERB", _KK_PRESENT, "verb|ұрыс-Fin-Ind-Pres-Neg-3"),
+        ("жаздым", "жаз", "VERB", _KK_PRESENT, "verb|жаз-Fin-Ind-Past-S1"),
+        ("болдың", "бол", "AUX", _KK_GER, "aux|бол-Fin-Ind-Past-S2"),
+        ("кеттіңдер", "кетті", "AUX", _KK_PRESENT, "aux|кет-Fin-Ind-Past-P2"),
+        ("жіберді", "жібер", "AUX", _KK_PRESENT, "aux|жібер-Fin-Ind-Past-3"),
+        ("ұрады", "ұра", "VERB", _KK_PRESENT, "verb|ұра-Fin-Hab-Ind-Pres-S1"),
+        ("айтасың", "айт", "VERB", _KK_PRESENT, "verb|айт-Fin-Ind-Pres-S2"),
+        ("берш(і)", "бер", "AUX", _KK_PRESENT, "aux|бер-Fin-Imp-Pol-S2"),
+        ("жұмысшы", "жұмыс", "NOUN", "Case=Nom", "noun|жұмыс-Nom"),
+        ("айтайын", "айт", "VERB", _KK_PRESENT, "verb|айт-Fin-Imp-S1"),
+        ("берейік", "бер", "VERB", _KK_PRESENT, "verb|бер-Fin-Imp-P1"),
+        ("деген", "де", "VERB", _KK_PART, "verb|де-Part"),
+        ("кеткенін", "кет", "AUX", _KK_GER, "aux|кет-Part-Acc-S3"),
+        ("болғанда", "бол", "VERB", _KK_GER, "verb|бол-Part-Loc"),
+        ("өскенде", "өскен", "VERB", _KK_PART, "verb|өс-Part-Loc"),
+        ("ұрғанда", "ұрған", "NOUN", "Case=Dat", "verb|ұр-Part-Loc"),
+        ("сөйлегенімді", "сөйлекен", "NOUN", "Case=Gen", "verb|сөйле-Part-Acc-S1"),
+        ("іші", "іш", "NOUN", "Case=Nom", "noun|іш-Nom"),
+        ("ішуге", "іш", "VERB", "VerbForm=Ger", "verb|іш-Vnoun-Dat"),
+        ("салу", "сал", "VERB", "VerbForm=Ger", "verb|сал-Vnoun"),
+        ("екен", "е", "AUX", _KK_PRESENT, "aux|е-Evid"),
+        ("екен", "е", "AUX", _KK_PRESENT + "|Evident=Fh", "aux|е-Evid"),
+        ("екенін", "е", "NOUN", "Case=Nom", "noun|е-Nom"),
+        ("болса", "бол", "AUX", "VerbForm=Conv|Mood=Cnd|Person=3", "aux|бол-Cnd-3"),
+        ("пісіріп", "піс", "VERB", "VerbForm=Conv|Voice=Cau", "verb|піс-Conv-Cau-S"),
+        ("айтқан", "айт", "VERB", "VerbForm=Part|Evident=Fh", "verb|айт-Part-Fh-S"),
+        ("ішуге", "іш", "VERB", "VerbForm=Vnoun|Case=Dat", "verb|іш-Vnoun-Dat-S"),
+    ],
+)
+def test_kazakh_verb_forms(surface, lemma, pos, feats, expected):
+    sentence = _sentence([(surface, lemma, pos, feats, 0, "root")])
+    analysis = render.parse_sentence(sentence, lang="kk")
+    assert _mor_str(analysis, ".") == expected + " ."
+    assert _gra_str(analysis) == "1|0|ROOT 2|1|PUNCT"
+    assert sentence.words[0] == FakeWord(surface, lemma, pos, feats, 0, "root", 1)
+
+
+def test_kazakh_desiderative_requires_the_adjacent_helper():
+    target = ("көргім", "көргім", "NOUN", "Case=Acc", 2, "obj")
+    helper = ("келед(і)", "кел", "VERB", "VerbForm=Fin|Person=3", 0, "root")
+    sentence = _sentence([target, helper])
+    analysis = render.parse_sentence(sentence, lang="kk")
+    assert _mor_str(analysis, ".") == "verb|көр-Opt-S1 verb|кел-Fin-S3 ."
+    assert _gra_str(analysis) == "1|2|OBJ 2|0|ROOT 3|2|PUNCT"
+    separated = _sentence([
+        target, ("келесі", "келесі", "ADJ", None, 0, "root"), (*helper[:4], 2, "dep"),
+    ])
+    assert render.parse_sentence(separated, lang="kk").words[0].units[0].pos == "noun"
+    assert render.parse_sentence(sentence, lang="ru").words[0].units[0].pos == "noun"
+
+
+def test_kazakh_rules_do_not_change_other_languages():
+    sentence = _sentence([("алып", "ал", "VERB", _KK_INF, 0, "root")])
+    assert _mor_str(render.parse_sentence(sentence, lang="ru"), ".") == "verb|ал-Inf-Perf-S ."
+
+
 def test_english_declarative_matches_ba2():
     # "I want the red ball ."
     sent = _sentence(

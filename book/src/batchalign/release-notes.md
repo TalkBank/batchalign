@@ -1,5 +1,19 @@
 # Release notes
 
+## 0.10.17
+
+`morphotag` now corrects common Kazakh verb analyses on the `%mor` tier.
+For example, when Stanza analyzes `алып` as an infinitive of `ал` with
+perfective aspect, Batchalign writes `verb|ал-Conv`. The corrections also
+cover selected participles, verbal nouns, agreement, negation, requests,
+conditionals, evidential `екен` and constructions such as `көргім келеді`.
+
+These changes use the existing Kazakh model. Batchalign preserves the
+distinction between verbs and auxiliaries and carries through explicit voice
+features. It leaves derived stems intact when the model supplies no voice.
+Rerun `morphotag` on transcripts with `kaz` in the language header to
+regenerate the tiers.
+
 ## 0.10.13
 
 `morphotag --retokenize` now writes Japanese word boundaries to the speaker

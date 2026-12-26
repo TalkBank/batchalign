@@ -262,7 +262,8 @@ def test_kazakh_download_uses_the_pinned_revision(tmp_path) -> None:
         ) as download,
         mock.patch("torch.load") as load,
     ):
-        StanzaBackend(lang="kaz")
+        assert ":kk-mor1" in StanzaBackend(lang="kaz").name
+        assert ":kk-mor1" in StanzaBackend().name
 
     download.assert_called_once_with(
         "talkbank/stanza-kazakh",
