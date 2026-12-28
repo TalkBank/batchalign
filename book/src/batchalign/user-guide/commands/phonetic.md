@@ -2,8 +2,7 @@
 
 Use `phonetic` to add observed IPA to the `%pho` tier of a timed CHAT transcript.
 Place matching audio beside the transcript, or pass a separate media directory
-with `--media`. Utterances need timing bullets; existing phonetic tiers are
-preserved.
+with `--media`. Batchalign skips utterances without timing bullets.
 
 ```bash
 batchalign phonetic transcripts/ -o phonetic/
@@ -13,6 +12,29 @@ The default engine is PhoneticXeus. Adjacent utterances share approximately
 20-second inference windows. Reference pronunciations help assign the recognized
 phones to transcript words; they do not replace observed speech with a canonical
 pronunciation. Unresolved words receive `…`.
+
+## Compare with a hand transcription from Phon
+
+Use `-o` as shown above to keep the original files in a separate folder.
+On a timed utterance with `%xmodsyl`, `%xphosyl`, `%xphoaln` or `%xphoint`,
+Batchalign moves the original `%pho` to `%xpho` when the acoustic transcription
+is ready. For example, the output for one word might contain both lines.
+
+```chat
+%xpho:	tep
+%pho:	tap
+```
+
+If you already renamed the hand transcription to `%xpho`, Batchalign keeps it
+and fills in the missing `%pho`. It leaves existing `%pho` lines alone when
+the utterance has both tiers, has no Phon annotations, or the file already
+has a Batchalign `phonetic` processing comment.
+
+The original syllable, alignment and interval tiers still describe the hand
+transcription. Only `phonetic` skips checks that compare those tiers with
+the new `%pho` (E738, E741, E745 and E746). CHATTER and other commands can
+still flag these differences. Checks on the `%mod` side and on interval
+timing remain active.
 
 ## Pasketti for English speech
 

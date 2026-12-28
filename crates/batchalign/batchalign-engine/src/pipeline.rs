@@ -24,6 +24,7 @@ use batchalign_core::{
     MediaInput, Paired, PairedInput, ProgressEvent, ProgressKind, ProgressSink, SourceId, Task,
 };
 use batchalign_core::taskrunners::morphosyntax::MorphosyntaxTaskRunner;
+use batchalign_core::taskrunners::phonetic::PhoneticTaskRunner;
 use futures::stream::{self, StreamExt};
 use pyo3::Py;
 use pyo3::exceptions::{PyRuntimeError, PyValueError};
@@ -242,7 +243,9 @@ impl Pipeline {
         // the bounded dispatch window instead.
         let mut bavalues: Vec<BAValue> = Vec::with_capacity(inputs.len());
         for obj in inputs {
-            bavalues.push(convert_input_or_failure(py, obj, sink.as_ref())?);
+            bavalues.push(convert_input_or_failure(
+                py, obj, sink.as_ref(), inner.chat_parser(),
+            )?);
         }
 
         let outcomes = py.detach(|| {
@@ -288,14 +291,28 @@ impl Pipeline {
     }
 }
 
+type ChatParser = fn(&str, SourceId) -> Result<Chat, BAError>;
+
+impl PipelineInner {
+    // Admission precedes the runner, including when reopening a comparison
+    // file. Keep unrelated pipelines on the strict CHAT parser.
+    fn chat_parser(&self) -> ChatParser {
+        match self.order.as_slice() {
+            [Task::Phonetic] | [Task::Utr, Task::Phonetic] => PhoneticTaskRunner::parse_chat,
+            _ => Chat::parse,
+        }
+    }
+}
+
 /// Convert one Python-facing input while preserving per-source failure isolation.
 fn convert_input_or_failure(
     py: Python<'_>,
     obj: Py<PyAny>,
     sink: &dyn ProgressSink,
+    parse: ChatParser,
 ) -> PyResult<BAValue> {
     let snapshot_sid = recover_source_id(py, &obj);
-    match convert_py_input(py, obj) {
+    match convert_py_input(py, obj, parse) {
         Ok(value) => Ok(value),
         Err(err) => match snapshot_sid {
             Some(sid) => {
@@ -336,7 +353,7 @@ fn convert_input_or_failure(
 /// and (optional) `.source_id` attribute.
 /// Compare pipelines need `PairedInput`; FA / morphotag / translate / coref
 /// can take `ChatInput` to skip ASR.
-fn convert_py_input(py: Python<'_>, obj: Py<PyAny>) -> PyResult<BAValue> {
+fn convert_py_input(py: Python<'_>, obj: Py<PyAny>, parse: ChatParser) -> PyResult<BAValue> {
     let bound = obj.bind(py);
     if let Ok(pair) = bound.extract::<AvqiMediaInput>() {
         return Ok(BAValue::AvqiMedia(pair));
@@ -345,13 +362,14 @@ fn convert_py_input(py: Python<'_>, obj: Py<PyAny>) -> PyResult<BAValue> {
         return Ok(BAValue::Media(m));
     }
     if let Ok(c) = bound.extract::<ChatInput>() {
-        return load_chat_input(&c).map(BAValue::Chat);
+        return load_chat_with_media(&c.path, &c.source_id, c.media.as_deref(), parse)
+            .map(BAValue::Chat);
     }
     if let Ok(ai) = bound.extract::<AiChatInput>() {
         return load_ai_chat_input(&ai);
     }
     if let Ok(p) = bound.extract::<PairedInput>() {
-        let main = load_chat_with_media(&p.main, &p.source_id, p.media.as_deref())?;
+        let main = load_chat_with_media(&p.main, &p.source_id, p.media.as_deref(), Chat::parse)?;
         let gold_sid = SourceId::try_new(
             p.gold
                 .file_stem()
@@ -359,11 +377,11 @@ fn convert_py_input(py: Python<'_>, obj: Py<PyAny>) -> PyResult<BAValue> {
                 .unwrap_or("gold"),
         )
         .map_err(|e| PyValueError::new_err(format!("invalid gold source_id: {e}")))?;
-        let gold = load_chat_at(&p.gold, &gold_sid)?;
+        let gold = load_chat_at(&p.gold, &gold_sid, Chat::parse)?;
         return Ok(BAValue::Paired(Paired::new(main, gold)));
     }
     if let Ok(path_str) = bound.extract::<String>() {
-        return media_from_string(&path_str);
+        return media_from_string(&path_str, parse);
     }
     // Duck-typed fallback: anything with `.main` + `.gold` is treated as a
     // pair; anything else falls back to `.path` (media or chat depending on
@@ -386,7 +404,7 @@ fn convert_py_input(py: Python<'_>, obj: Py<PyAny>) -> PyResult<BAValue> {
             });
         let sid = SourceId::try_new(&sid_attr)
             .map_err(|e| PyValueError::new_err(format!("invalid source_id {sid_attr}: {e}")))?;
-        let main = load_chat_at(&main_path, &sid)?;
+        let main = load_chat_at(&main_path, &sid, Chat::parse)?;
         let gold_sid = SourceId::try_new(
             gold_path
                 .file_stem()
@@ -394,7 +412,7 @@ fn convert_py_input(py: Python<'_>, obj: Py<PyAny>) -> PyResult<BAValue> {
                 .unwrap_or("gold"),
         )
         .map_err(|e| PyValueError::new_err(format!("invalid gold source_id: {e}")))?;
-        let gold = load_chat_at(&gold_path, &gold_sid)?;
+        let gold = load_chat_at(&gold_path, &gold_sid, Chat::parse)?;
         return Ok(BAValue::Paired(Paired::new(main, gold)));
     }
     let path_attr = bound
@@ -423,7 +441,7 @@ fn convert_py_input(py: Python<'_>, obj: Py<PyAny>) -> PyResult<BAValue> {
         path.extension().and_then(|s| s.to_str()),
         Some("cha") | Some("chat")
     ) {
-        return load_chat_at(&path, &sid).map(BAValue::Chat);
+        return load_chat_at(&path, &sid, parse).map(BAValue::Chat);
     }
     Ok(BAValue::Media(MediaInput::new(sid, path)))
 }
@@ -477,7 +495,7 @@ fn recover_source_id(py: Python<'_>, obj: &Py<PyAny>) -> Option<SourceId> {
     SourceId::try_new(&stem).ok()
 }
 
-fn media_from_string(path_str: &str) -> PyResult<BAValue> {
+fn media_from_string(path_str: &str, parse: ChatParser) -> PyResult<BAValue> {
     let path = std::path::PathBuf::from(path_str);
     let stem = path
         .file_stem()
@@ -489,13 +507,9 @@ fn media_from_string(path_str: &str) -> PyResult<BAValue> {
         path.extension().and_then(|s| s.to_str()),
         Some("cha") | Some("chat")
     ) {
-        return load_chat_at(&path, &sid).map(BAValue::Chat);
+        return load_chat_at(&path, &sid, parse).map(BAValue::Chat);
     }
     Ok(BAValue::Media(MediaInput::new(sid, path)))
-}
-
-fn load_chat_input(c: &ChatInput) -> PyResult<Chat> {
-    load_chat_with_media(&c.path, &c.source_id, c.media.as_deref())
 }
 
 fn load_ai_chat_input(ai: &AiChatInput) -> PyResult<BAValue> {
@@ -507,17 +521,17 @@ fn load_ai_chat_input(ai: &AiChatInput) -> PyResult<BAValue> {
             "AiChatInput path must point to a .cha/.chat transcript",
         ));
     }
-    let chat = load_chat_with_media(&ai.path, &ai.source_id, ai.media.as_deref())?;
+    let chat = load_chat_with_media(&ai.path, &ai.source_id, ai.media.as_deref(), Chat::parse)?;
     Ok(BAValue::Ai {
         instruction: ai.instruction.clone(),
         chat,
     })
 }
 
-fn load_chat_at(path: &std::path::Path, sid: &SourceId) -> PyResult<Chat> {
+fn load_chat_at(path: &std::path::Path, sid: &SourceId, parse: ChatParser) -> PyResult<Chat> {
     let text = std::fs::read_to_string(path)
         .map_err(|e| PyValueError::new_err(format!("cannot read {}: {e}", path.display())))?;
-    Chat::parse(&text, sid.clone())
+    parse(&text, sid.clone())
         .map_err(|e| PyValueError::new_err(format!("parse {}: {e}", path.display())))
 }
 
@@ -525,8 +539,9 @@ fn load_chat_with_media(
     path: &std::path::Path,
     sid: &SourceId,
     media: Option<&std::path::Path>,
+    parse: ChatParser,
 ) -> PyResult<Chat> {
-    let chat = load_chat_at(path, sid)?;
+    let chat = load_chat_at(path, sid, parse)?;
     Ok(match media {
         Some(media) => chat.with_media(MediaInput::new(sid.clone(), media.to_owned())),
         None => chat,
@@ -611,8 +626,11 @@ async fn run_inner_with_outcome_callback(
             // only after admission, off the async runtime, so a directory
             // run retains at most `workers` parsed inputs instead of all N.
             let conversion_sink = sink.clone();
+            let parse = me.chat_parser();
             let value = tokio::task::spawn_blocking(move || {
-                Python::attach(|py| convert_input_or_failure(py, obj, conversion_sink.as_ref()))
+                Python::attach(|py| {
+                    convert_input_or_failure(py, obj, conversion_sink.as_ref(), parse)
+                })
             })
             .await
             .map_err(|err| PyRuntimeError::new_err(format!("input parser panicked: {err}")))??;

@@ -319,6 +319,69 @@ def test_cli_runner_writes_pho_and_preserves_existing(
     assert len(fake_backend.calls) == calls
 
 
+@pytest.fixture
+def phon_transcript(transcript):
+    transcript.write_text(
+        transcript.read_text()
+        .replace("eng", "fra")
+        .replace("the (.) cat", "tape")
+        .replace(
+            "@End",
+            "%mod:\ttap\n%pho:\ttep\n%xmodsyl:\tt:Oa:Np:C\n%xphosyl:\tt:Oe:Np:E\n"
+            "%xphoaln:\tt↔t,a↔e,p↔p\n"
+            "%xphoint:\tt \x150_150\x15 e \x15150_300\x15 p \x15300_500\x15\n"
+            "%com:\tPreserve this note\n@End",
+        )
+    )
+    return transcript
+
+
+@pytest.mark.parametrize("prior", ["%pho:\ttep", "%xpho:\ttep", "%pho:\ttɛp", ""])
+def test_cli_phon_comparison(phon_transcript, fake_backend, tmp_path, prior):
+    original = phon_transcript.read_text().replace("%pho:\ttep\n", prior + "\n" if prior else "")
+    phon_transcript.write_text(original)
+    out = tmp_path / "out"
+    result = CliRunner().invoke(app, ["phonetic", str(phon_transcript), "-o", str(out)])
+    assert result.exit_code == 0, result.output
+    assert phon_transcript.read_text() == original
+    item, = fake_backend.calls
+    utterance, = item.utterances
+    assert [unit.text for unit in utterance.units] == ["tape"]
+    assert item.audio.frame_count == 16000
+    saved = out / phon_transcript.name
+    for run in range(2):
+        if run:
+            result = CliRunner().invoke(app, ["phonetic", str(saved)])
+            assert result.exit_code == 0, result.output
+            assert len(fake_backend.calls) == 1
+        lines = saved.read_text().splitlines()
+        assert [line for line in lines if line.startswith("%pho:")] == ["%pho:\ttə"]
+        expected = [prior.replace("%pho:", "%xpho:")] if prior else []
+        assert [line for line in lines if line.startswith("%xpho:")] == expected
+        for line in original.splitlines():
+            if line.startswith(("*", "%")) and line != prior:
+                assert line in lines
+
+
+def test_cli_phon_still_checks_mod_alignment(phon_transcript, fake_backend):
+    original = phon_transcript.read_text().replace("t↔t", "b↔t").replace("%pho:\ttep", "%pho:\ttɛp")
+    phon_transcript.write_text(original)
+    result = CliRunner().invoke(app, ["phonetic", str(phon_transcript)])
+    assert result.exit_code != 0
+    assert "E740" in result.output
+    assert not fake_backend.calls
+    assert phon_transcript.read_text() == original
+
+
+def test_cli_phon_failed_replacement_keeps_original(phon_transcript, fake_backend):
+    fake_backend.corrupt = True
+    original = phon_transcript.read_bytes()
+    result = CliRunner().invoke(app, ["phonetic", str(phon_transcript)])
+    assert result.exit_code != 0
+    assert fake_backend.calls
+    assert phon_transcript.read_bytes() == original
+
+
 def test_cli_failure_does_not_overwrite_source(transcript, fake_backend):
     fake_backend.corrupt = True
     original = transcript.read_bytes()

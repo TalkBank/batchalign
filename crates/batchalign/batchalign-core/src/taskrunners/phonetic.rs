@@ -5,13 +5,50 @@ use crate::base::{
     TaskRunner,
 };
 use crate::proto::phonetic::{PhoneticInput, PhoneticOutput, PhoneticUnit, PhoneticUtterance};
-use crate::utils::{BAError, BAResult, prepare_pcm};
+use crate::utils::{BAError, BAResult, PROVENANCE_PREFIX, SourceId, prepare_pcm};
 use async_trait::async_trait;
 use std::sync::Arc;
 use talkbank_model::alignment::helpers::{TierDomain, collect_tier_items};
-use talkbank_model::{DependentTier, Line, PhoTier, PhoTierType};
+use talkbank_model::model::{Header, TranscriptName, UserDefinedDependentTier};
+use talkbank_model::{
+    DependentTier, ErrorCode, ErrorCollector, Line, NonEmptyString, ParseValidateOptions, PhoTier,
+    PhoTierType, Severity,
+};
 
 pub struct PhoneticTaskRunner;
+
+impl PhoneticTaskRunner {
+    /// Keep the Phon tiers attached to their utterances, including on reruns.
+    /// Only their agreement with the replacement %pho is inapplicable. Still
+    /// check syntax, the %mod side of alignments, interval bounds, etc.
+    pub fn parse_chat(text: &str, source_id: SourceId) -> BAResult<Chat> {
+        let ast = talkbank_transform::parse_and_validate(text, ParseValidateOptions::default())
+            .map_err(|error| BAError::Parse(error.to_string()))?;
+        let errors = ErrorCollector::new();
+        let validated = ast.validate_into(&errors, TranscriptName::Anonymous);
+        let mut diagnostics = errors.into_vec();
+        diagnostics.retain(|error| {
+            !matches!(
+                error.code,
+                ErrorCode::PhosylReconstructionMismatch
+                    | ErrorCode::PhoalnPhoReconstructionMismatch
+                    | ErrorCode::XphointPhoneReconstructionMismatch
+                    | ErrorCode::XphointGroupCountMismatch
+            )
+        });
+        if diagnostics.iter().any(|e| e.severity == Severity::Error) {
+            let details = diagnostics
+                .iter()
+                .map(ToString::to_string)
+                .collect::<Vec<_>>()
+                .join("\n");
+            return Err(BAError::Validation(format!("\n{details}")));
+        }
+        let mut chat = Chat::from_validated_ast(validated, source_id);
+        chat.phonetic_comparison = true;
+        Ok(chat)
+    }
+}
 
 #[async_trait]
 impl TaskRunner for PhoneticTaskRunner {
@@ -77,16 +114,33 @@ impl TaskRunner for PhoneticTaskRunner {
 
 fn extract_utterances(chat: &Chat) -> BAResult<Vec<PhoneticUtterance>> {
     let mut utterances = Vec::new();
+    // A file with Phon annotations but no original %pho has no %xpho
+    // after its first run. Do not archive our own predictions on a rerun.
+    let already_processed = chat.ast().headers().any(|header| {
+        let Header::Comment { content } = header else {
+            return false;
+        };
+        let text = content.to_chat_string();
+        text.starts_with(PROVENANCE_PREFIX) && text.contains("| phonetic: ")
+    });
     for (index, line) in chat.ast().lines.as_slice().iter().enumerate() {
         let Line::Utterance(utterance) = line else {
             continue;
         };
-        if utterance
-            .dependent_tiers
-            .iter()
-            .any(|entry| matches!(&entry.tier, DependentTier::Pho(_)))
-        {
-            continue;
+        if utterance.pho_tier().is_some() {
+            let tiers = &utterance.dependent_tiers;
+            let from_phon = tiers.iter().any(|entry| {
+                matches!(
+                    entry.tier,
+                    DependentTier::Modsyl(_)
+                        | DependentTier::Phosyl(_)
+                        | DependentTier::Phoaln(_)
+                        | DependentTier::Xphoint(_)
+                )
+            });
+            if !from_phon || already_processed || tiers.iter().any(|entry| entry.kind() == "xpho") {
+                continue;
+            }
         }
         let units: Vec<_> = collect_tier_items(&utterance.main.content.content, TierDomain::Pho)
             .into_iter()
@@ -130,6 +184,7 @@ fn inject_tiers(
     }
     // Validate every result before changing the original AST.
     let mut revised = Chat::from_validated_ast(chat.ast().clone(), chat.source_id().clone());
+    revised.phonetic_comparison = true;
     if let Some(media) = chat.media().cloned() {
         revised = revised.with_media(media);
     }
@@ -161,6 +216,19 @@ fn inject_tiers(
         else {
             unreachable!()
         };
+        // Archive only when a validated replacement is ready. Untimed
+        // records and files with failed inference keep the original %pho.
+        for entry in &mut utterance.dependent_tiers {
+            if let DependentTier::Pho(original) = &entry.tier {
+                let content = NonEmptyString::new(original.to_content())
+                    .map_err(|_| BAError::Validation("phonetic: empty original %pho".into()))?;
+                entry.tier = DependentTier::UserDefined(UserDefinedDependentTier {
+                    label: NonEmptyString::new_unchecked("xpho"),
+                    content: Some(content),
+                    span: original.span,
+                });
+            }
+        }
         utterance
             .dependent_tiers
             .push(DependentTier::Pho(PhoTier::from_tokens(PhoTierType::Pho, result.ipa)).into());
@@ -280,6 +348,29 @@ mod tests {
             .collect();
         assert_eq!(texts, ["the", "cat", "the", "(.)", "dog"]);
         assert!(utterances[0].units[3].pause);
+    }
+
+    #[test]
+    fn only_phonetic_accepts_the_comparison_output() {
+        let source = chat(
+            "*PAR:\ttape . \u{15}0_1000\u{15}\n%mod:\ttap\n%pho:\ttep\n%xphosyl:\tt:Oe:Np:E\n%xphoaln:\tt↔t,a↔e,p↔p\n",
+        );
+        let text = source
+            .to_chat()
+            .replace("%pho:\ttep", "%xpho:\ttep\n%pho:\ttap");
+        let id = source.source_id().clone();
+        let err = Chat::parse(&text, id.clone()).unwrap_err().to_string();
+        assert!(err.contains("E738") && err.contains("E741"), "{err}");
+        let comparison = PhoneticTaskRunner::parse_chat(&text, id).unwrap();
+        assert!(extract_utterances(&comparison).unwrap().is_empty());
+    }
+
+    #[test]
+    fn leaves_untimed_phon_and_ordinary_pho_untouched() {
+        let source = chat(
+            "*PAR:\tcat .\n%pho:\tkæt\n%xphosyl:\tk:Oæ:Nt:C\n*PAR:\tdog . \u{15}0_1000\u{15}\n%pho:\tdɔɡ\n",
+        );
+        assert!(extract_utterances(&source).unwrap().is_empty());
     }
 
     #[test]

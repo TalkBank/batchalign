@@ -55,6 +55,8 @@ def register(app: typer.Typer) -> None:
         """Add a %pho tier with IPA for how main-line words were pronounced.
 
         Requires utterance timing bullets (run utr first if absent).
+        On Phon-annotated utterances, keeps the hand transcription as %xpho
+        for comparison. Use -o to keep the original files separate.
         PhoneticXeus shares approximately 20-second windows across utterances;
         Pasketti processes each English utterance separately.
         Reference IPA uses Piper Plus for supported CHAT languages and Epitran

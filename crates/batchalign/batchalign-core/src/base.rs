@@ -310,6 +310,9 @@ pub struct Chat<S = Validated> {
     media: Option<MediaInput>,
     /// Exact counts for the CSV sidecar, independent of CHAT display precision.
     pub(crate) cohesion_rows: Vec<CohesionRow>,
+    /// Phon annotations in this document describe the original transcription.
+    /// Reapply the runner's validation policy when writing the final bytes.
+    pub(crate) phonetic_comparison: bool,
     _state: PhantomData<S>,
 }
 
@@ -345,13 +348,7 @@ impl Chat<Validated> {
         let collector = talkbank_model::ErrorCollector::new();
         let validated =
             chat_file.validate_into(&collector, talkbank_model::model::TranscriptName::Anonymous);
-        Ok(Self {
-            ast: validated,
-            source_id,
-            media: None,
-            cohesion_rows: Vec::new(),
-            _state: PhantomData,
-        })
+        Ok(Self::from_validated_ast(validated, source_id))
     }
 
     /// Lift an already-validated `ChatFile` (e.g. constructed by an ASR runner
@@ -362,6 +359,7 @@ impl Chat<Validated> {
             source_id,
             media: None,
             cohesion_rows: Vec::new(),
+            phonetic_comparison: false,
             _state: PhantomData,
         }
     }
@@ -438,10 +436,15 @@ impl Chat<Validated> {
     }
 
     /// Serialize and prove that the exact emitted bytes still parse and pass
-    /// the full CHAT validator. This is the hard boundary before disk I/O.
+    /// the same validation policy as the input before writing to disk.
     fn validated_chat_text(&self) -> BAResult<String> {
         let text = self.ast.to_chat();
-        Self::parse(&text, self.source_id.clone()).map_err(|error| {
+        let parse = if self.phonetic_comparison {
+            crate::taskrunners::phonetic::PhoneticTaskRunner::parse_chat
+        } else {
+            Self::parse
+        };
+        parse(&text, self.source_id.clone()).map_err(|error| {
             BAError::Serialize(format!(
                 "pre-serialization validation failed for {}: {error}",
                 self.source_id

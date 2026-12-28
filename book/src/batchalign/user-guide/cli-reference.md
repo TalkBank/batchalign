@@ -222,7 +222,10 @@ just batchalign cli phonetic recording.cha --out phonetic-output --force-cpu
 
 The command recognizes phones from audio and DP-aligns them against reference
 IPA pronunciations to recover word boundaries. `%pho` retains the observed IPA,
-including pronunciation differences. Existing `%pho` tiers are preserved.
+including pronunciation differences. On utterances with Phon annotations,
+the command saves a hand-coded `%pho` as `%xpho` for
+[comparison](commands/phonetic.md#compare-with-a-hand-transcription-from-phon).
+It skips ordinary utterances that already have `%pho`.
 The input must have utterance timing bullets. Prepare an aligned transcript
 with [align](commands/align.md) first if timing is missing.
 Word-level forced alignment is not required.

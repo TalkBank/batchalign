@@ -1,5 +1,14 @@
 # Release notes
 
+## 0.10.18
+
+`phonetic` now keeps Phon annotations when adding an acoustic `%pho`.
+On timed utterances with Phon coding, the original `%pho` becomes `%xpho`
+so you can [compare the two transcriptions](user-guide/commands/phonetic.md#compare-with-a-hand-transcription-from-phon).
+You can also start with an existing `%xpho`. The command skips checks that
+compare the original Phon annotations with the acoustic transcription.
+CHATTER may still report these differences.
+
 ## 0.10.17
 
 `morphotag` now corrects common Kazakh verb analyses on the `%mor` tier.
